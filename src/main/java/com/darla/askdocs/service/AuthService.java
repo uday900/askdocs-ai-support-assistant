@@ -2,7 +2,7 @@ package com.darla.askdocs.service;
 
 import com.darla.askdocs.dto.auth.AuthenticationRequest;
 import com.darla.askdocs.dto.auth.AuthenticationResponse;
-import com.darla.askdocs.dto.common.ErrorCode;
+import com.darla.askdocs.enums.ErrorCode;
 import com.darla.askdocs.dto.auth.SignupDto;
 import com.darla.askdocs.exception.UnauthorizedException;
 import lombok.RequiredArgsConstructor;

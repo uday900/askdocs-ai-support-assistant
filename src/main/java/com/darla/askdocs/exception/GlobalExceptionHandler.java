@@ -2,7 +2,7 @@ package com.darla.askdocs.exception;
 
 import com.darla.askdocs.dto.common.ApiError;
 import com.darla.askdocs.dto.common.ApiResponse;
-import com.darla.askdocs.dto.common.ErrorCode;
+import com.darla.askdocs.enums.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import static com.darla.askdocs.dto.common.ErrorCode.INTERNAL_SERVER_ERROR;
+import static com.darla.askdocs.enums.ErrorCode.INTERNAL_SERVER_ERROR;
 
 @Slf4j
 @RestControllerAdvice

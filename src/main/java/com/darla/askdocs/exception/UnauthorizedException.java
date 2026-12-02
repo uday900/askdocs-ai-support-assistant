@@ -1,6 +1,6 @@
 package com.darla.askdocs.exception;
 
-import com.darla.askdocs.dto.common.ErrorCode;
+import com.darla.askdocs.enums.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public class UnauthorizedException extends AskDocksException {

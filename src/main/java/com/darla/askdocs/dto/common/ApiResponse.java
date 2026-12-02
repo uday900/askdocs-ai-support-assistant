@@ -1,5 +1,6 @@
 package com.darla.askdocs.dto.common;
 
+import com.darla.askdocs.enums.ErrorCode;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
