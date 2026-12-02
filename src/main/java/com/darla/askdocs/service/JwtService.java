@@ -31,15 +31,19 @@ public class JwtService {
     }
 
     public String generateToken(UserDetails userDetails) {
+
+        CompanyPrincipal principal = (CompanyPrincipal) userDetails;
+
         return Jwts
                 .builder()
                 .claims(Map.of(
-                        "roles", userDetails.getAuthorities().stream()
+                        "companyId", principal.getCompanyId().toString(),
+                        "roles", principal.getAuthorities().stream()
                                 .map(GrantedAuthority::getAuthority)
                                 .toList(),
-                        "username", userDetails.getUsername()
+                        "username", principal.getUsername()
                 ))
-                .subject(userDetails.getUsername())
+                .subject(principal.getCompanyId().toString())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getSigningKey())

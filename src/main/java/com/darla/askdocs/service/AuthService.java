@@ -25,7 +25,7 @@ public class AuthService {
 
     public Map<String, Object> registerCompany(SignupDto signupDto) {
         return Map.of(
-                "companyId", companyService.registerCompany(signupDto).getId(),
+                "companyId", companyService.registerCompany(signupDto).getCompanyId(),
                 "username", signupDto.getUsername()
         );
     }

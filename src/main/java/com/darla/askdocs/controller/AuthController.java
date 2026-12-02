@@ -21,6 +21,10 @@ public class AuthController {
     private final AuthService authService;
 
     @Operation(summary = "Login", description = "Authenticate a user and return a JWT token.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Successfully logged in"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Invalid credentials")
+    })
     @PostMapping(ApiEndpoint.LOGIN)
     public ResponseEntity<?> login(@RequestBody AuthenticationRequest loginRequest) {
         return new ResponseEntity<>(
@@ -30,6 +34,10 @@ public class AuthController {
     }
 
     @Operation(summary = "Register Company", description = "Register a new company and return its details.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Successfully registered company"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid registration details")
+    })
     @PostMapping(ApiEndpoint.SIGNUP)
     public ResponseEntity<?> register(@RequestBody SignupDto signupDto) {
         return new ResponseEntity<>(

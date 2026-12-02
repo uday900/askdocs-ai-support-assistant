@@ -4,10 +4,13 @@ import com.darla.askdocs.entity.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
+import java.util.UUID;
 
-public interface CompanyRepository extends JpaRepository<Company, Long> {
+public interface CompanyRepository extends JpaRepository<Company, UUID> {
 
     Optional<Company> findByPublicKey(String publicKey);
+
+    Optional<Company> findByCompanyId(UUID companyId);
 
     Optional<Company> findByUsername(String username);
 }

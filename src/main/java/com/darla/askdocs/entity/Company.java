@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.util.UUID;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -19,8 +20,7 @@ public class Company {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private UUID companyId;
 
     @Column(nullable = false, length = 150)
     private String companyName;
@@ -40,6 +40,7 @@ public class Company {
 
     public static Company create(String name, String username, String password) {
         Company company = new Company();
+        company.setCompanyId(UUID.randomUUID());
         company.setCompanyName(name);
         company.setUsername(username);
         company.setPassword(password);

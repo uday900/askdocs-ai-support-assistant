@@ -13,5 +13,12 @@ spring:
       ddl-auto: update
 
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
+
+jwt:
+  secret-key: ${JWT_SECRET_KEY}
+  expiration: 3600000
+
+askdocs:
+  storage-path: ${ASKDOCS_STORAGE_PATH:./storage}
