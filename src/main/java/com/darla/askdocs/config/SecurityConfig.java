@@ -15,6 +15,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import static com.darla.askdocs.dto.common.ApiEndpoint.PUBLIC_URLS;
 
@@ -24,6 +25,7 @@ import static com.darla.askdocs.dto.common.ApiEndpoint.PUBLIC_URLS;
 public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
+    private final JwtAuthFilter jwtFilter;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws  Exception {
@@ -31,8 +33,6 @@ public class SecurityConfig {
         return httpSecurity
 
                 .csrf(AbstractHttpConfigurer::disable)
-
-//                .formLogin(Customizer.withDefaults())
 
                 .authorizeHttpRequests(request ->
                         request
@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 
                 .build();
     }

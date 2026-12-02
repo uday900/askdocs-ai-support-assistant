@@ -1,4 +1,4 @@
-package com.darla.askdocs.dto.common;
+package com.darla.askdocs.enums;
 
 public enum ErrorCode {
 
