@@ -1,4 +1,4 @@
-package com.darla.askdocs.auth;
+package com.darla.askdocs.dto.auth;
 
 import lombok.Data;
 

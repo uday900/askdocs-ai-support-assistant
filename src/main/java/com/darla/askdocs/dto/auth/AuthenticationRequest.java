@@ -1,4 +1,4 @@
-package com.darla.askdocs.common;
+package com.darla.askdocs.dto.auth;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;

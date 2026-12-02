@@ -1,5 +1,6 @@
-package com.darla.askdocs.company;
+package com.darla.askdocs.repository;
 
+import com.darla.askdocs.entity.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

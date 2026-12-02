@@ -1,6 +1,8 @@
-package com.darla.askdocs.company;
+package com.darla.askdocs.service;
 
-import com.darla.askdocs.auth.SignupDto;
+import com.darla.askdocs.dto.auth.SignupDto;
+import com.darla.askdocs.entity.Company;
+import com.darla.askdocs.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

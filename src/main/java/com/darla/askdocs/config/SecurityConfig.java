@@ -16,7 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-import static com.darla.askdocs.common.ApiEndpoint.PUBLIC_URLS;
+import static com.darla.askdocs.dto.common.ApiEndpoint.PUBLIC_URLS;
 
 @Configuration
 @EnableWebSecurity

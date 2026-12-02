@@ -1,8 +1,10 @@
-package com.darla.askdocs.auth;
+package com.darla.askdocs.controller;
 
-import com.darla.askdocs.common.ApiEndpoint;
-import com.darla.askdocs.common.ApiResponse;
-import com.darla.askdocs.common.AuthenticationRequest;
+import com.darla.askdocs.dto.common.ApiEndpoint;
+import com.darla.askdocs.dto.common.ApiResponse;
+import com.darla.askdocs.dto.auth.AuthenticationRequest;
+import com.darla.askdocs.dto.auth.SignupDto;
+import com.darla.askdocs.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

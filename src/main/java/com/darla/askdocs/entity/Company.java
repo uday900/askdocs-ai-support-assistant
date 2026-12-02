@@ -1,4 +1,4 @@
-package com.darla.askdocs.company;
+package com.darla.askdocs.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;

@@ -1,11 +1,10 @@
-package com.darla.askdocs.common;
+package com.darla.askdocs.dto.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.time.Instant;
-import java.util.List;
 
 /**
  * Standard API response wrapper for all REST endpoints.

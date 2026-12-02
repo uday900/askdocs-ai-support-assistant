@@ -1,12 +1,10 @@
-package com.darla.askdocs.auth;
+package com.darla.askdocs.service;
 
-import com.darla.askdocs.common.AuthenticationRequest;
-import com.darla.askdocs.common.AuthenticationResponse;
-import com.darla.askdocs.common.ErrorCode;
-import com.darla.askdocs.company.Company;
-import com.darla.askdocs.company.CompanyService;
+import com.darla.askdocs.dto.auth.AuthenticationRequest;
+import com.darla.askdocs.dto.auth.AuthenticationResponse;
+import com.darla.askdocs.dto.common.ErrorCode;
+import com.darla.askdocs.dto.auth.SignupDto;
 import com.darla.askdocs.exception.UnauthorizedException;
-import com.darla.askdocs.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
