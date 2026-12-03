@@ -38,5 +38,13 @@ jwt:
   secret-key: ${JWT_SECRET_KEY}
   expiration: 3600000
 
+
 askdocs:
+
   storage-path: ${ASKDOCS_STORAGE_PATH:./storage}
+
+  chat:
+    min-similarity: 0.4     # starting guess, you will tune it (section 8)
+    top-k: 5
+    history-turns: 3
+    session-ttl-minutes: 30

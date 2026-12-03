@@ -1,4 +1,4 @@
-package com.darla.askdocs.dto;
+package com.darla.askdocs.dto.common;
 
 import lombok.Data;
 

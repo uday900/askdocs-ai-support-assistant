@@ -1,6 +1,6 @@
 package com.darla.askdocs.service;
 
-import com.darla.askdocs.dto.CompanyDetails;
+import com.darla.askdocs.dto.common.CompanyDetails;
 import com.darla.askdocs.dto.auth.SignupDto;
 import com.darla.askdocs.entity.Company;
 import com.darla.askdocs.repository.CompanyRepository;
@@ -38,5 +38,11 @@ public class CompanyService {
         );
 
         return companyDetails;
+    }
+
+    public Company findByPublicKey(String publicKey) {
+        return companyRepository.findByPublicKey(publicKey)
+                .orElseThrow(() -> new RuntimeException("Company not found with publicKey: " +
+                        publicKey.substring(0, 4) + "************" + publicKey.substring(publicKey.length() - 4)));
     }
 }
