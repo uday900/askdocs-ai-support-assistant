@@ -36,7 +36,7 @@ spring:
 
 jwt:
   secret-key: ${JWT_SECRET_KEY}
-  expiration: 3600000
+  expiration: 7200000
 
 
 askdocs:

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -20,6 +21,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex, HttpServletRequest request) {
         log.warn("Unauthorized access attempt at {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
         return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex.getErrorCode());
+    }
+
+    @ExceptionHandler(AskDocksException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAskDocksException(AskDocksException ex) {
+        return buildResponse(ex.getHttpStatus(), ex.getMessage(), ex.getErrorCode());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRequestBody(MethodArgumentNotValidException ex) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Request validation failed",
+                ErrorCode.INVALID_REQUEST_BODY
+        );
     }
 
     private ResponseEntity<ApiResponse<Void>> buildResponse(

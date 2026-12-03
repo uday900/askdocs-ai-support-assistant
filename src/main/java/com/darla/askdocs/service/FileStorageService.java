@@ -1,6 +1,9 @@
 package com.darla.askdocs.service;
 
+import com.darla.askdocs.enums.ErrorCode;
+import com.darla.askdocs.exception.AskDocksException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -10,7 +13,6 @@ import java.nio.file.Paths;
 import java.util.UUID;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
@@ -28,13 +30,24 @@ public class FileStorageService {
             Path dir = root.resolve(companyId.toString());
             Files.createDirectories(dir);
             Path target = dir.resolve(documentId + extension).normalize();
-            if (!target.startsWith(root)) throw new IllegalStateException("Invalid storage path");
+            if (!target.startsWith(root)) {
+                throw new AskDocksException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        ErrorCode.INTERNAL_SERVER_ERROR,
+                        "Invalid storage path"
+                );
+            }
             try (InputStream in = file.getInputStream()) {
                 Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
             }
             return target;
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not store file", e);
+            throw new AskDocksException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    ErrorCode.INTERNAL_SERVER_ERROR,
+                    "Could not store file",
+                    e
+            );
         }
     }
 

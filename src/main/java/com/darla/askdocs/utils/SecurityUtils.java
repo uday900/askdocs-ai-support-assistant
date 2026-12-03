@@ -1,5 +1,6 @@
 package com.darla.askdocs.utils;
 
+import com.darla.askdocs.exception.UnauthorizedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -12,7 +13,7 @@ public class SecurityUtils {
                 SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new IllegalStateException("Company is not authenticated");
+            throw new UnauthorizedException("Company is not authenticated");
         }
 
         return UUID.fromString(authentication.getName());

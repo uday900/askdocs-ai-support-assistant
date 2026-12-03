@@ -2,6 +2,8 @@ package com.darla.askdocs.service;
 
 import com.darla.askdocs.dto.document.DocumentIngestionRequestedEvent;
 import com.darla.askdocs.entity.Document;
+import com.darla.askdocs.enums.ErrorCode;
+import com.darla.askdocs.exception.AskDocksException;
 import com.darla.askdocs.enums.DocumentStatus;
 import com.darla.askdocs.repository.DocumentRepository;
 import com.darla.askdocs.utils.SecurityUtils;
@@ -9,11 +11,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
@@ -22,6 +24,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static com.darla.askdocs.utils.SecurityUtils.getCurrentCompanyId;
+import static com.darla.askdocs.enums.ErrorCode.INVALID_PARAMETER;
+import static com.darla.askdocs.enums.ErrorCode.INTERNAL_SERVER_ERROR;
+import static com.darla.askdocs.enums.ErrorCode.RESOURCE_NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor
@@ -40,10 +45,13 @@ public class DocumentService {
         companyService.getCompanyDetails(companyId);
 
         if (file.isEmpty()) {
-            throw new IllegalArgumentException("File is empty");
+            throw badRequest("File is empty");
         }
 
         String originalName = file.getOriginalFilename();
+        if (originalName == null || originalName.isBlank()) {
+            throw badRequest("File name is required");
+        }
         String extension = detectExtension(file, originalName);
 
         UUID id = UUID.randomUUID();
@@ -88,9 +96,11 @@ public class DocumentService {
 
         Document doc = documentRepository
                 .findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() ->
-                        new RuntimeException("Document not found")
-                );
+                .orElseThrow(() -> new AskDocksException(
+                        HttpStatus.NOT_FOUND,
+                        RESOURCE_NOT_FOUND,
+                        "Document not found"
+                ));
         ingestionService.deleteDocumentChunks(id, companyId);
 
         documentRepository.delete(doc);
@@ -104,16 +114,25 @@ public class DocumentService {
             byte[] head = in.readNBytes(1024);
             if (lower.endsWith(".pdf")) {
                 if (head.length >= 5 && new String(head, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) return ".pdf";
-                throw new IllegalArgumentException("File is not a valid PDF");
+                throw badRequest("File is not a valid PDF");
             }
             if (lower.endsWith(".txt")) {
-                for (byte b : head) if (b == 0) throw new IllegalArgumentException("File is not plain text");
+                for (byte b : head) if (b == 0) throw badRequest("File is not plain text");
                 return ".txt";
             }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new AskDocksException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    INTERNAL_SERVER_ERROR,
+                    "Could not read uploaded file",
+                    e
+            );
         }
-        throw new IllegalArgumentException("Only PDF and TXT files are supported");
+        throw badRequest("Only PDF and TXT files are supported");
+    }
+
+    private AskDocksException badRequest(String message) {
+        return new AskDocksException(HttpStatus.BAD_REQUEST, INVALID_PARAMETER, message);
     }
 
 }
