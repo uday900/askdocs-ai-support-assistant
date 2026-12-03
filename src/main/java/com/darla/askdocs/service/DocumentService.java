@@ -1,9 +1,12 @@
 package com.darla.askdocs.service;
 
+import com.darla.askdocs.dto.document.DocumentIngestionRequestedEvent;
 import com.darla.askdocs.entity.Document;
+import com.darla.askdocs.enums.DocumentStatus;
 import com.darla.askdocs.repository.DocumentRepository;
 import com.darla.askdocs.utils.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,6 +31,7 @@ public class DocumentService {
     private final CompanyService companyService;
     private final FileStorageService storageService;
     private final IngestionService ingestionService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Document upload(MultipartFile file) {
@@ -53,14 +57,13 @@ public class DocumentService {
             doc.setContentType(extension.equals(".pdf") ? "application/pdf" : "text/plain");
             doc.setSizeBytes(file.getSize());
             doc.setStoragePath(path.toString());
+            doc.setStatus(DocumentStatus.PROCESSING);
 
             Document savedDocument = documentRepository.save(doc);
 
             if (extension.equals(".txt")) {
-                int chunks = ingestionService.ingest(savedDocument);
-
-                System.out.println(
-                        "Document ingested successfully. Chunks: " + chunks
+                eventPublisher.publishEvent(
+                        new DocumentIngestionRequestedEvent(savedDocument.getId())
                 );
             }
 
@@ -81,10 +84,17 @@ public class DocumentService {
 
     @Transactional
     public void delete(UUID id) {
-        Document doc = documentRepository.findByIdAndCompanyId(id, SecurityUtils.getCurrentCompanyId())
-                .orElseThrow(() -> new RuntimeException("Document not found"));
+        UUID companyId = SecurityUtils.getCurrentCompanyId();
+
+        Document doc = documentRepository
+                .findByIdAndCompanyId(id, companyId)
+                .orElseThrow(() ->
+                        new RuntimeException("Document not found")
+                );
+        ingestionService.deleteDocumentChunks(id, companyId);
 
         documentRepository.delete(doc);
+
         storageService.deleteQuietly(doc.getStoragePath());
     }
 

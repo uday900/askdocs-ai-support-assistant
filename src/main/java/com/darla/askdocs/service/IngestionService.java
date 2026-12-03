@@ -4,6 +4,7 @@ import com.darla.askdocs.entity.Document;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -78,5 +80,24 @@ public class IngestionService {
         vectorStore.add(chunks);
 
         return chunks.size();
+    }
+
+    public void deleteDocumentChunks(UUID documentId, UUID companyId) {
+
+        Filter.Expression filter = new Filter.Expression(
+                Filter.ExpressionType.AND,
+                new Filter.Expression(
+                        Filter.ExpressionType.EQ,
+                        new Filter.Key("documentId"),
+                        new Filter.Value(documentId.toString())
+                ),
+                new Filter.Expression(
+                        Filter.ExpressionType.EQ,
+                        new Filter.Key("companyId"),
+                        new Filter.Value(companyId.toString())
+                )
+        );
+
+        vectorStore.delete(filter);
     }
 }
