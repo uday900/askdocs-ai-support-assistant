@@ -3,6 +3,7 @@ package com.darla.askdocs.controller;
 import com.darla.askdocs.dto.common.ApiEndpoint;
 import com.darla.askdocs.dto.common.ApiResponse;
 import com.darla.askdocs.service.CompanyService;
+import com.darla.askdocs.utils.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -27,9 +28,11 @@ public class CompanyController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Company not found")
     })
     @GetMapping
-    public ResponseEntity<ApiResponse> getCompanyDetails(@RequestParam UUID companyId) {
+    public ResponseEntity<ApiResponse> getCompanyDetails() {
         return ResponseEntity.ok(
-                ApiResponse.success(companyService.getCompanyDetails(companyId), "Successfully fetched company details")
+                ApiResponse.success(
+                        companyService.getCompanyDetails(SecurityUtils.getCurrentCompanyId()),
+                        "Successfully fetched company details")
         );
     }
 

@@ -26,18 +26,25 @@ public class DocumentController {
 
     private final DocumentService service;
 
-    @Operation(summary = "Upload a document", description = "Uploads a document for the authenticated company.")
+    @Operation(
+            summary = "Upload a document",
+            description = "Uploads a document for the authenticated company."
+    )
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Document uploaded"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid file or request")
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<DocumentResponse>> upload(
-            @Parameter(description = "Document file to upload", required = true,
-                    schema = @Schema(type = "string", format = "binary"))
-            @RequestParam("file") MultipartFile file
+            @RequestPart("file")
+            @Parameter(
+                    description = "Document file to upload",
+                    required = true
+            )
+            MultipartFile file
     ) {
         DocumentResponse response = DocumentResponse.from(service.upload(file));
+
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(response, "Successfully uploaded document"));
     }

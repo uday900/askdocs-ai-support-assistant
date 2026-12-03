@@ -27,7 +27,9 @@ public class DocumentService {
     private final DocumentRepository documentRepository;
     private final CompanyService companyService;
     private final FileStorageService storageService;
+    private final IngestionService ingestionService;
 
+    @Transactional
     public Document upload(MultipartFile file) {
 
         UUID companyId = getCurrentCompanyId();
@@ -51,7 +53,19 @@ public class DocumentService {
             doc.setContentType(extension.equals(".pdf") ? "application/pdf" : "text/plain");
             doc.setSizeBytes(file.getSize());
             doc.setStoragePath(path.toString());
-            return documentRepository.save(doc);
+
+            Document savedDocument = documentRepository.save(doc);
+
+            if (extension.equals(".txt")) {
+                int chunks = ingestionService.ingest(savedDocument);
+
+                System.out.println(
+                        "Document ingested successfully. Chunks: " + chunks
+                );
+            }
+
+            return savedDocument;
+
         } catch (RuntimeException e) {
             storageService.deleteQuietly(path.toString());
             throw e;
