@@ -1,0 +1,61 @@
+KESTRELCLOUD - PRODUCT OVERVIEW, PRICING & FAQ
+Document Version: 2.4 | Effective Date: January 2026
+
+====================================================================
+1. COMPANY OVERVIEW
+====================================================================
+KestrelCloud is an automated cloud backup and disaster recovery platform built for small-to-medium engineering teams. We provide continuous snapshots for PostgreSQL, MySQL, MongoDB, and Redis databases across AWS, Google Cloud, and DigitalOcean.
+
+Headquarters: Austin, Texas
+Support Email: support@kestrelcloud.example
+Website: https://kestrelcloud.example
+
+====================================================================
+2. PRICING PLANS
+====================================================================
+All plans include automated daily backups, AES-256 encryption, and Slack/email alerting. Annual billing saves 20% on Starter and Growth plans.
+
+- Starter Plan: $29/month
+  * Up to 3 database instances
+  * 100 GB included backup storage ($0.10/GB for additional storage)
+  * 14-day snapshot retention
+  * Email support (Mon-Fri, 9:00 AM - 6:00 PM EST)
+
+- Growth Plan: $99/month
+  * Up to 15 database instances
+  * 1 TB included backup storage ($0.08/GB for additional storage)
+  * 30-day snapshot retention
+  * Point-in-time recovery (PITR) down to the second
+  * Priority email and live chat support (Mon-Fri, 9:00 AM - 6:00 PM EST)
+
+- Enterprise Plan: Custom pricing (starts at $450/month)
+  * Unlimited database instances
+  * Custom storage and up to 7-year compliance retention
+  * Multi-region geo-replication
+  * Dedicated Slack channel and 24/7 phone/on-call support
+  * Custom BAA (HIPAA) and DPA agreements
+
+====================================================================
+3. BILLING & REFUND POLICY
+====================================================================
+- Free Trial: Every new account starts with a 14-day free trial of the Growth Plan. No credit card is required to start the trial.
+- Refund Policy: We offer a 14-day money-back guarantee on your first paid invoice for Starter and Growth plans. To request a refund, email billing@kestrelcloud.example with your Account ID. Refunds are processed within 5 to 7 business days. Enterprise plans and renewal invoices are non-refundable.
+- Cancellation: You can cancel your subscription at any time from Account Settings > Billing. Your backups remain accessible until the end of your current billing cycle.
+
+====================================================================
+4. FREQUENTLY ASKED QUESTIONS (FAQ)
+====================================================================
+Q: Does KestrelCloud slow down my production database during backups?
+A: No. KestrelCloud reads from read-replicas whenever available and uses incremental block-level streaming to keep CPU overhead below 2%.
+
+Q: Can I bring my own encryption keys (BYOK)?
+A: Yes, Bring Your Own Key (BYOK) via AWS KMS or Google Cloud KMS is available on the Enterprise plan. Starter and Growth plans use KestrelCloud-managed AES-256 keys.
+
+Q: Do you support Oracle or Microsoft SQL Server?
+A: Not currently. KestrelCloud only supports PostgreSQL, MySQL, MongoDB, and Redis. Support for Microsoft SQL Server is planned for Q4 2026.
+
+Q: Where are my backups stored?
+A: You can choose your primary storage region during onboarding: US-East (Virginia), EU-Central (Frankfurt), or AP-Southeast (Singapore). Backups never leave your chosen region unless you enable multi-region geo-replication.
+
+Q: What happens to my data if I delete my account?
+A: Deleted accounts enter a 30-day soft-delete grace period before permanent cryptographic erasure. See our SLA & Security Policy document for full data retention and compliance details.
