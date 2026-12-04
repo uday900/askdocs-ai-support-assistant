@@ -30,10 +30,6 @@ public class DocumentController {
             summary = "Upload a document",
             description = "Uploads a document for the authenticated company."
     )
-    @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Document uploaded"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid file or request")
-    })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<DocumentResponse>> upload(
             @RequestPart("file")
@@ -50,9 +46,6 @@ public class DocumentController {
     }
 
     @Operation(summary = "List documents", description = "Returns documents belonging to the authenticated company.")
-    @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Documents fetched")
-    })
     @GetMapping
     public ResponseEntity<ApiResponse<List<DocumentResponse>>> list() {
         List<DocumentResponse> documents = service.list().stream().map(DocumentResponse::from).toList();
@@ -60,10 +53,6 @@ public class DocumentController {
     }
 
     @Operation(summary = "Delete a document", description = "Deletes a document by its ID for the authenticated company.")
-    @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Document deleted"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Document not found")
-    })
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(
             @Parameter(description = "ID of the document to delete", required = true)
