@@ -42,6 +42,22 @@ public class CompanyController {
     }
 
     @Operation(
+            summary = "Get company embed snippet",
+            description = "Returns a ready-to-paste script tag containing the company's public key."
+    )
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Embed snippet fetched"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Widget script URL is not configured")
+    })
+    @GetMapping("/embed-snippet")
+    public ResponseEntity<ApiResponse<String>> getEmbedSnippet() {
+        return ResponseEntity.ok(ApiResponse.success(
+                companyService.getEmbedSnippet(SecurityUtils.getCurrentCompanyId()),
+                "Successfully fetched company embed snippet"
+        ));
+    }
+
+    @Operation(
             summary = "Replace company allowed origins",
             description = "Replaces the authenticated company's allowed origins. Send an empty list to remove all origins."
     )

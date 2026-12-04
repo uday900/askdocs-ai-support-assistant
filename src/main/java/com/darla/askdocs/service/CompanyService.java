@@ -16,12 +16,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
 import static com.darla.askdocs.enums.ErrorCode.RESOURCE_NOT_FOUND;
+import static com.darla.askdocs.enums.ErrorCode.SERVICE_UNAVAILABLE;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,9 @@ public class CompanyService {
     private final CompanyRepository companyRepository;
     private final QuestionLogRepository questionLogRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${askdocs.embed.script-url:http://localhost:8080/widget.js}")
+    private String widgetScriptUrl;
 
     public Company registerCompany(SignupDto signupDto) {
         Company company = Company.create(signupDto.getCompanyName(), signupDto.getUsername(), passwordEncoder.encode(signupDto.getPassword()));
@@ -45,6 +50,34 @@ public class CompanyService {
                 ));
 
         return toCompanyDetails(company);
+    }
+
+    public String getEmbedSnippet(UUID companyId) {
+        if (widgetScriptUrl == null || widgetScriptUrl.isBlank()) {
+            throw new AskDocksException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    SERVICE_UNAVAILABLE,
+                    "The widget script URL is not configured"
+            );
+        }
+
+        Company company = companyRepository.findByCompanyId(companyId)
+                .orElseThrow(() -> new AskDocksException(
+                        HttpStatus.NOT_FOUND,
+                        RESOURCE_NOT_FOUND,
+                        "Company not found"
+                ));
+
+        return "<script src=\"%s\" data-public-key=\"%s\" async></script>"
+                .formatted(escapeHtmlAttribute(widgetScriptUrl), escapeHtmlAttribute(company.getPublicKey()));
+    }
+
+    private String escapeHtmlAttribute(String value) {
+        return value.replace("&", "&amp;")
+                .replace("\"", "&quot;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("'", "&#39;");
     }
 
     public CompanyDetails updateAllowedOrigins(UUID companyId, List<String> allowedOrigins) {

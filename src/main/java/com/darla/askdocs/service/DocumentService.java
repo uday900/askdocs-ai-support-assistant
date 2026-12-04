@@ -2,7 +2,6 @@ package com.darla.askdocs.service;
 
 import com.darla.askdocs.dto.document.DocumentIngestionRequestedEvent;
 import com.darla.askdocs.entity.Document;
-import com.darla.askdocs.enums.ErrorCode;
 import com.darla.askdocs.exception.AskDocksException;
 import com.darla.askdocs.enums.DocumentStatus;
 import com.darla.askdocs.repository.DocumentRepository;

@@ -4,7 +4,6 @@ import com.darla.askdocs.enums.ErrorCode;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
-import org.springframework.validation.FieldError;
 
 import java.util.List;
 import java.util.Map;
@@ -38,7 +37,7 @@ public class ApiError {
     private final String messageDetail;
 
     /** Per-field validation errors. Present only for 400 validation failures.*/
-    private final List<FieldError> details;
+    private final List<com.darla.askdocs.dto.common.FieldError> details;
 
     /** Optional key-value metadata (e.g., retry-after, affected resource id).*/
     private final Map<String, Object> meta;
