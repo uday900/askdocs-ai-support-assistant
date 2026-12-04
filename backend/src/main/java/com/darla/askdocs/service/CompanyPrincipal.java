@@ -13,9 +13,19 @@ import java.util.UUID;
 public class CompanyPrincipal implements UserDetails {
 
     private UUID companyId;
+    private String email;
     private String username;
     private String password;
     private Collection<? extends GrantedAuthority> authorities;
+
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
+    public String getAdminUsername() {
+        return username;
+    }
 
     @Override
     public boolean isAccountNonExpired() {

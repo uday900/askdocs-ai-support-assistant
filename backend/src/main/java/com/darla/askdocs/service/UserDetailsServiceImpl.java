@@ -17,15 +17,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     private final com.darla.askdocs.repository.CompanyRepository companyRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String username)
+    public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        Company company = companyRepository.findByUsername(username)
+        Company company = companyRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new UsernameNotFoundException("Company not found"));
 
         return CompanyPrincipal.builder()
                 .companyId(company.getCompanyId())
+                .email(company.getEmail())
                 .username(company.getUsername())
                 .password(company.getPassword())
                 .authorities(

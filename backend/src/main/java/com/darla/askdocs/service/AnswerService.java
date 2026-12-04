@@ -73,6 +73,7 @@ public class AnswerService {
     }
 
     public ChatResponse ask(UUID companyId, ChatRequest request) {
+        long startedAt = System.nanoTime();
 
         UUID sessionId = resolveSession(request.sessionId());
         String question = request.question().strip();
@@ -82,16 +83,16 @@ public class AnswerService {
 
         if (retrieval.chunks().isEmpty()) {
             return respond(companyId, sessionId, question, NOT_FOUND_MESSAGE, false,
-                    List.of(), retrieval.bestRawScore());
+                    List.of(), retrieval.bestRawScore(), startedAt);
         }
 
         String answer = generate(question, history, retrieval.chunks()).strip();
         if (answer.isEmpty() || answer.startsWith("NOT_FOUND")) {
             return respond(companyId, sessionId, question, NOT_FOUND_MESSAGE, false,
-                    List.of(), retrieval.bestRawScore());
+                    List.of(), retrieval.bestRawScore(), startedAt);
         }
         return respond(companyId, sessionId, question, answer, true,
-                sourcesOf(retrieval.chunks()), retrieval.bestRawScore());
+                sourcesOf(retrieval.chunks()), retrieval.bestRawScore(), startedAt);
     }
 
     // ---------- retrieval ----------
@@ -209,7 +210,8 @@ public class AnswerService {
     }
 
     private ChatResponse respond(UUID companyId, UUID sessionId, String question, String answer,
-                                 boolean answered, List<SourceDto> sources, double bestScore) {
+                                 boolean answered, List<SourceDto> sources, double bestScore,
+                                 long startedAt) {
         QuestionLog row = new QuestionLog();
         row.setCompanyId(companyId);
         row.setSessionId(sessionId);
@@ -218,6 +220,9 @@ public class AnswerService {
         row.setAnswered(answered);
         row.setSources(new ArrayList<>(sources));
         row.setTopScore(bestScore);
+        long elapsedNanos = System.nanoTime() - startedAt;
+        row.setResponseMs((int) Math.min(Integer.MAX_VALUE,
+                (elapsedNanos + 500_000) / 1_000_000));
         logs.save(row);
         return new ChatResponse(sessionId.toString(), answer, answered, sources);
     }

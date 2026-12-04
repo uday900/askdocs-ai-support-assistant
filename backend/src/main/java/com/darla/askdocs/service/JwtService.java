@@ -44,7 +44,8 @@ public class JwtService {
                         "roles", principal.getAuthorities().stream()
                                 .map(GrantedAuthority::getAuthority)
                                 .toList(),
-                        "username", principal.getUsername()
+                        "email", principal.getEmail(),
+                        "username", principal.getAdminUsername()
                 ))
                 .subject(principal.getCompanyId().toString())
                 .issuedAt(new Date(System.currentTimeMillis()))

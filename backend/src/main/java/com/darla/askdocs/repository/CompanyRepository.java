@@ -13,6 +13,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
 
     Optional<Company> findByCompanyId(UUID companyId);
 
+    Optional<Company> findByEmail(String email);
+
     Optional<Company> findByUsername(String username);
 
     List<Company> findByAllowedOriginContainingIgnoreCase(String host);

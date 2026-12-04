@@ -19,7 +19,7 @@ public enum ErrorCode {
 
     // 401 - Authentication Errors
     AUTHENTICATION_REQUIRED("Authentication required"),
-    INVALID_CREDENTIALS("Invalid username or password"),
+    INVALID_CREDENTIALS("Invalid email or password"),
     SESSION_EXPIRED("Your session has expired. Please log in again"),
     INVALID_TOKEN("Invalid token provided"),
 

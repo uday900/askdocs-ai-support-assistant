@@ -37,10 +37,10 @@ public class ApiError {
     private final String messageDetail;
 
     /** Per-field validation errors. Present only for 400 validation failures.*/
-    private final List<com.darla.askdocs.dto.common.FieldError> details;
+//    private final List<com.darla.askdocs.dto.common.FieldError> details;
 
     /** Optional key-value metadata (e.g., retry-after, affected resource id).*/
-    private final Map<String, Object> meta;
+//    private final Map<String, Object> meta;
 
     public static ApiError of(ErrorCode code, String message) {
         return ApiError.builder()
@@ -49,19 +49,12 @@ public class ApiError {
                 .build();
     }
 
-    public static ApiError withFieldErrors(ErrorCode code, String message, List<FieldError> fieldErrors) {
-        return ApiError.builder()
-                .code(code)
-                .messageDetail(message)
-                .details(fieldErrors)
-                .build();
-    }
+//    public static ApiError withFieldErrors(ErrorCode code, String message, List<FieldError> fieldErrors) {
+//        return ApiError.builder()
+//                .code(code)
+//                .messageDetail(message)
+//                .details(fieldErrors)
+//                .build();
+//    }
 
-    public static ApiError withMeta(ErrorCode code, String message, Map<String, Object> meta) {
-        return ApiError.builder()
-                .code(code)
-                .messageDetail(message)
-                .meta(meta)
-                .build();
-    }
 }

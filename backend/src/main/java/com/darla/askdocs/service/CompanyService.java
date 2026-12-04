@@ -3,12 +3,18 @@ package com.darla.askdocs.service;
 import com.darla.askdocs.dto.common.CompanyDetails;
 import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.dto.common.UnansweredQuestionDto;
+import com.darla.askdocs.dto.common.CompanyDashboardDto;
+import com.darla.askdocs.dto.common.LatestDocumentDto;
+import com.darla.askdocs.dto.common.UnansweredDashboardDto;
 import com.darla.askdocs.dto.auth.SignupDto;
 import com.darla.askdocs.entity.Company;
+import com.darla.askdocs.entity.Document;
 import com.darla.askdocs.entity.QuestionLog;
 import com.darla.askdocs.enums.ErrorCode;
+import com.darla.askdocs.enums.DocumentStatus;
 import com.darla.askdocs.exception.AskDocksException;
 import com.darla.askdocs.repository.CompanyRepository;
+import com.darla.askdocs.repository.DocumentRepository;
 import com.darla.askdocs.repository.QuestionLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,10 +22,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static com.darla.askdocs.enums.ErrorCode.RESOURCE_NOT_FOUND;
@@ -31,13 +42,29 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final QuestionLogRepository questionLogRepository;
+    private final DocumentRepository documentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
     @Value("${askdocs.embed.script-url:http://localhost:8080/widget.js}")
     private String widgetScriptUrl;
 
     public Company registerCompany(SignupDto signupDto) {
-        Company company = Company.create(signupDto.getCompanyName(), signupDto.getUsername(), passwordEncoder.encode(signupDto.getPassword()));
+
+        companyRepository.findByEmail(signupDto.getEmail()).ifPresent(company -> {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.DUPLICATE_ENTRY,
+                    "A company with this email already exists"
+            );
+        });
+
+        Company company = Company.create(
+                signupDto.getCompanyName(),
+                signupDto.getEmail(),
+                signupDto.getUsername(),
+                passwordEncoder.encode(signupDto.getPassword())
+        );
         return companyRepository.save(company);
     }
 
@@ -50,6 +77,125 @@ public class CompanyService {
                 ));
 
         return toCompanyDetails(company);
+    }
+
+    @Transactional(readOnly = true)
+    public CompanyDashboardDto getCompanyDashboard(UUID companyId) {
+        Company company = companyRepository.findByCompanyId(companyId)
+                .orElseThrow(() -> new AskDocksException(
+                        HttpStatus.NOT_FOUND,
+                        RESOURCE_NOT_FOUND,
+                        "Company not found"
+                ));
+
+        Instant now = clock.instant();
+        Instant currentStart = now.minus(30, ChronoUnit.DAYS);
+        Instant previousStart = now.minus(60, ChronoUnit.DAYS);
+
+        long totalDocsCount = documentRepository.countByCompanyIdAndStatus(
+                companyId,
+                DocumentStatus.READY
+        );
+        long addedThisWeek = documentRepository.countByCompanyIdAndStatusAndCreatedAtAfter(
+                companyId,
+                DocumentStatus.READY,
+                now.minus(7, ChronoUnit.DAYS)
+        );
+
+        var metricsRow = questionLogRepository.getDashboardMetrics(
+                companyId,
+                previousStart,
+                currentStart,
+                now
+        );
+
+        long currentConversations = valueOrZero(metricsRow.getCurrentConversations());
+        long previousConversations = valueOrZero(metricsRow.getPreviousConversations());
+        Double conversationChange = previousConversations == 0
+                ? null
+                : roundToOneDecimal(
+                        (currentConversations - previousConversations) * 100.0
+                                / previousConversations
+                );
+
+        long currentQuestions = valueOrZero(metricsRow.getCurrentQuestions());
+        long previousQuestions = valueOrZero(metricsRow.getPreviousQuestions());
+        long currentAnswered = valueOrZero(metricsRow.getCurrentAnswered());
+        long previousAnswered = valueOrZero(metricsRow.getPreviousAnswered());
+
+        double currentAnsweredRate = currentQuestions == 0
+                ? 0.0
+                : roundToOneDecimal(currentAnswered * 100.0 / currentQuestions);
+        double previousAnsweredRate = previousQuestions == 0
+                ? Double.NaN
+                : previousAnswered * 100.0 / previousQuestions;
+        Double answeredChange = previousQuestions == 0
+                ? null
+                : roundToOneDecimal(currentAnsweredRate - previousAnsweredRate);
+
+        Long currentAvgResponseMs = metricsRow.getCurrentAvgResponseMs() == null
+                ? null
+                : Math.round(metricsRow.getCurrentAvgResponseMs());
+        Long previousAvgResponseMs = metricsRow.getPreviousAvgResponseMs() == null
+                ? null
+                : Math.round(metricsRow.getPreviousAvgResponseMs());
+        Long responseChange = currentAvgResponseMs == null || previousAvgResponseMs == null
+                ? null
+                : currentAvgResponseMs - previousAvgResponseMs;
+
+        List<LatestDocumentDto> latestDocuments = documentRepository
+                .findTop5ByCompanyIdOrderByCreatedAtDesc(companyId)
+                .stream()
+                .map(document -> new LatestDocumentDto(
+                        document.getId(),
+                        document.getFileName(),
+                        documentType(document.getContentType()),
+                        document.getSizeBytes(),
+                        document.getStatus().name(),
+                        document.getCreatedAt()
+                ))
+                .toList();
+
+        List<UnansweredDashboardDto> unansweredQuestions = questionLogRepository
+                .findTop5ByCompanyIdAndAnsweredFalseOrderByCreatedAtDesc(companyId)
+                .stream()
+                .map(question -> new UnansweredDashboardDto(
+                        question.getId(),
+                        question.getQuestion(),
+                        question.getCreatedAt()
+                ))
+                .toList();
+
+        var metrics = new CompanyDashboardDto.DashboardMetrics(
+                new CompanyDashboardDto.ConversationsMetric(
+                        currentConversations,
+                        conversationChange
+                ),
+                new CompanyDashboardDto.AnsweredByAiMetric(
+                        currentAnsweredRate,
+                        answeredChange
+                ),
+                new CompanyDashboardDto.AvgResponseMetric(
+                        currentAvgResponseMs,
+                        responseChange
+                ),
+                new CompanyDashboardDto.KnowledgeSourcesMetric(
+                        totalDocsCount,
+                        addedThisWeek
+                )
+        );
+
+        return new CompanyDashboardDto(
+                company.getCompanyId(),
+                company.getCompanyName(),
+                company.getUsername(),
+                company.getEmail(),
+                0,
+                totalDocsCount,
+                metrics,
+                latestDocuments,
+                unansweredQuestions
+        );
     }
 
     public String getEmbedSnippet(UUID companyId) {
@@ -165,6 +311,25 @@ public class CompanyService {
         );
     }
 
+    private long valueOrZero(Long value) {
+        return value == null ? 0 : value;
+    }
+
+    private double roundToOneDecimal(double value) {
+        return Math.round(value * 10.0) / 10.0;
+    }
+
+    private String documentType(String contentType) {
+        if (contentType == null) {
+            return "FILE";
+        }
+        return switch (contentType.toLowerCase(Locale.ROOT).split(";")[0].trim()) {
+            case "application/pdf" -> "PDF";
+            case "text/plain" -> "TXT";
+            default -> contentType.substring(0, Math.min(contentType.length(), 32)).toUpperCase(Locale.ROOT);
+        };
+    }
+
     private List<String> getAllowedOrigins(Company company) {
         if (company.getAllowedOrigin() == null || company.getAllowedOrigin().isBlank()) {
             return List.of();
@@ -180,6 +345,7 @@ public class CompanyService {
         CompanyDetails companyDetails = new CompanyDetails();
         companyDetails.setCompanyId(company.getCompanyId());
         companyDetails.setCompanyName(company.getCompanyName());
+        companyDetails.setEmail(company.getEmail());
         companyDetails.setUsername(company.getUsername());
         companyDetails.setPublicKey(company.getPublicKey());
         companyDetails.setAllowedOrigins(getAllowedOrigins(company));

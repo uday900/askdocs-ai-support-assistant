@@ -25,6 +25,10 @@ public class Company {
     @Column(nullable = false, length = 150)
     private String companyName;
 
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
     private String username;
 
     private String password;
@@ -38,10 +42,11 @@ public class Company {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public static Company create(String name, String username, String password) {
+    public static Company create(String name, String email, String username, String password) {
         Company company = new Company();
         company.setCompanyId(UUID.randomUUID());
         company.setCompanyName(name);
+        company.setEmail(email);
         company.setUsername(username);
         company.setPassword(password);
         company.setPublicKey(generatePublicKey());

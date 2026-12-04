@@ -24,9 +24,11 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public Map<String, Object> registerCompany(SignupDto signupDto) {
+        var company = companyService.registerCompany(signupDto);
         return Map.of(
-                "companyId", companyService.registerCompany(signupDto).getCompanyId(),
-                "username", signupDto.getUsername()
+                "companyId", company.getCompanyId(),
+                "email", company.getEmail(),
+                "username", company.getUsername()
         );
     }
 
@@ -35,7 +37,7 @@ public class AuthService {
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
-                            request.getUsername(),
+                            request.getEmail(),
                             request.getPassword()
                     )
             );
@@ -43,7 +45,8 @@ public class AuthService {
             String jwtToken = jwtService.generateToken(userDetails);
             return AuthenticationResponse.builder()
                     .token(jwtToken)
-                    .username(userDetails.getUsername())
+                    .email(((CompanyPrincipal) userDetails).getEmail())
+                    .username(((CompanyPrincipal) userDetails).getAdminUsername())
                     .role(userDetails.getAuthorities().toString())
                     .build();
         } catch (AuthenticationException e) {

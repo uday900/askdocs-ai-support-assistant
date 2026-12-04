@@ -45,9 +45,6 @@ public class ApiResponse<T> {
     /** ISO-8601 timestamp of when the response was generated (UTC).*/
     private final Instant timestamp;
 
-    /** Request path. */
-    private final String path;
-
     /** Success response with data. */
     public static <T> ApiResponse<T> success(T data) {
         return ApiResponse.<T>builder()

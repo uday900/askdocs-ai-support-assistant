@@ -38,6 +38,9 @@ public class QuestionLog {
     @Column(name = "top_score")
     private Double topScore;
 
+    @Column(name = "response_ms")
+    private Integer responseMs;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
