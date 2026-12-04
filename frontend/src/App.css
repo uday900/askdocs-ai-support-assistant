@@ -1,0 +1,18 @@
+.dot-grid {
+  background-image: radial-gradient(#c9d8d1 0.8px, transparent 0.8px);
+  background-size: 16px 16px;
+}
+
+.hero-glow {
+  background: radial-gradient(ellipse at 60% 48%, rgba(181, 220, 202, .45), transparent 57%);
+}
+
+.soft-shadow { box-shadow: 0 22px 70px -32px rgba(27, 55, 44, .26), 0 3px 12px rgba(34, 58, 46, .06); }
+.sidebar-scroll { scrollbar-width: none; }
+.sidebar-scroll::-webkit-scrollbar { display: none; }
+
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: float-in .45s ease-out both; }
