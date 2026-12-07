@@ -43,6 +43,9 @@ askdocs:
 
   storage-path: ${ASKDOCS_STORAGE_PATH:./storage}
 
+  base:
+    url: ${ASKDOCS_BASE_URL:http://localhost:8080}
+
   embed:
     script-url: ${ASKDOCS_WIDGET_SCRIPT_URL:http://localhost:8080/widget.js}
 

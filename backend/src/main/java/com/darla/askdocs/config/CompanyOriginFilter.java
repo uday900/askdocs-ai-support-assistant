@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -24,9 +25,11 @@ import java.util.Locale;
 import java.util.Set;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class CompanyOriginFilter extends OncePerRequestFilter {
+
+    @Value("${askdocs.base.url:http://localhost:8080}")
+    private String widgetScriptUrl;
 
     private static final String PUBLIC_KEY_HEADER = "X-Public-Key";
     private static final String ORIGIN_HEADER = "Origin";
@@ -34,6 +37,12 @@ public class CompanyOriginFilter extends OncePerRequestFilter {
             Set.of("x-public-key", "content-type");
 
     private final CompanyRepository companyRepository;
+    private final ObjectMapper objectMapper;
+
+    public CompanyOriginFilter(CompanyRepository companyRepository, ObjectMapper objectMapper) {
+        this.companyRepository = companyRepository;
+        this.objectMapper = objectMapper;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -103,6 +112,7 @@ public class CompanyOriginFilter extends OncePerRequestFilter {
 
     private boolean isAllowedOrigin(Company company, String origin) {
         String configuredOrigins = company.getAllowedOrigin();
+        configuredOrigins = configuredOrigins + "," + widgetScriptUrl;
         if (configuredOrigins == null) {
             return false;
         }
@@ -200,6 +210,6 @@ public class CompanyOriginFilter extends OncePerRequestFilter {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        new ObjectMapper().writeValue(response.getOutputStream(), ApiResponse.error(errorCode, message));
+        objectMapper.writeValue(response.getOutputStream(), ApiResponse.error(errorCode, message));
     }
 }
