@@ -292,7 +292,24 @@ function AssistantSetup({ documents }) {
     </section>
 
     <div className="space-y-5">
-      <section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7"><h2 className="text-sm font-semibold text-[#314037]">Widget branding</h2><p className="mt-1 text-xs text-[#8a958e]">Preview how the assistant appears to visitors.</p><div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]"><label className="text-xs font-medium text-[#526158]">Assistant name<input value={assistantName} onChange={(event) => setAssistantName(event.target.value)} className="mt-2 w-full rounded-lg border border-[#e4eae5] px-3 py-2.5 text-sm text-[#435148] outline-none focus:border-[#70a88a]" /></label><label className="text-xs font-medium text-[#526158]">Brand color<input aria-label="Widget brand color" type="color" value={accentColor} onChange={(event) => setAccentColor(event.target.value)} className="mt-2 block h-10 w-16 cursor-pointer rounded-lg border border-[#e4eae5] bg-white p-1" /></label></div><button type="button" disabled={!assistantName.trim()} onClick={() => setShowAssistantTest((shown) => !shown)} className="mt-5 rounded-lg bg-[#1c6b54] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#165943] disabled:cursor-not-allowed disabled:opacity-50">{showAssistantTest ? 'Hide test chat' : 'Test your assistant'}</button></section>
+      <section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7">
+        <h2 className="text-sm font-semibold text-[#314037]">Widget branding</h2>
+        <p className="mt-1 text-xs text-[#8a958e]">Preview how the assistant appears to visitors.</p>
+        {/* <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]">
+          <label className="text-xs font-medium text-[#526158]">
+            Assistant name
+            <input 
+            value={assistantName} 
+            onChange={(event) => setAssistantName(event.target.value)} 
+            className="mt-2 w-full rounded-lg border border-[#e4eae5] px-3 py-2.5 text-sm text-[#435148] outline-none focus:border-[#70a88a]" />
+          </label>
+          <label className="text-xs font-medium text-[#526158]">Brand color
+            <input aria-label="Widget brand color" type="color" value={accentColor} 
+            onChange={(event) => setAccentColor(event.target.value)} 
+            className="mt-2 block h-10 w-16 cursor-pointer rounded-lg border border-[#e4eae5] bg-white p-1" />
+          </label>
+        </div> */}
+              <button type="button" disabled={!assistantName.trim()} onClick={() => setShowAssistantTest((shown) => !shown)} className="mt-5 rounded-lg bg-[#1c6b54] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#165943] disabled:cursor-not-allowed disabled:opacity-50">{showAssistantTest ? 'Hide test chat' : 'Test your assistant'}</button></section>
       {showAssistantTest && <section className="flex h-[470px] flex-col overflow-hidden rounded-xl border border-[#e8ede8] bg-white">
         <div className="flex items-center justify-between px-4 py-3.5 text-white" style={{ backgroundColor: accentColor }}><div><h2 className="text-sm font-semibold">{assistantName || 'AskDocs assistant'}</h2><p className="mt-0.5 text-[10px] text-white/75">Preview chat · local demo</p></div><MessageCircle size={18} /></div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-[#f6f8f8] p-4" aria-live="polite">
