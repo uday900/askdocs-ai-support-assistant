@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, LockKeyhole, Sparkles } from 'lucide-react'
-import { apiRequest, getApiErrorMessage, saveSession } from '../lib/api'
+import { saveSession } from '../lib/api'
 import Brand from '../components/Brand'
 import RouteLink from '../components/RouteLink'
 
@@ -19,28 +19,23 @@ export default function AuthPage({ mode, navigate }) {
     setNotice('')
     setIsSubmitting(true)
     const formData = new FormData(event.currentTarget)
-    const payload = isRegister
-      ? { companyName: formData.get('companyName'), username: formData.get('username'), password: formData.get('password') }
-      : { username: formData.get('username'), password: formData.get('password') }
+    const username = formData.get('username')
 
-    try {
-      const result = await apiRequest(`/api/v1/auth/${isRegister ? 'register' : 'login'}`, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
-      if (saveSession(result?.data)) {
-        navigate('/dashboard')
-      } else if (isRegister) {
-        sessionStorage.setItem('askdocs.auth.notice', result?.message || 'Account created. Sign in to continue.')
-        navigate('/login')
-      } else {
-        throw new Error('The login response did not include an authentication token.')
-      }
-    } catch (error) {
-      setFormError(getApiErrorMessage(error))
-    } finally {
+    // API calls are disabled for the frontend preview.
+    if (isRegister) {
+      sessionStorage.setItem('askdocs.auth.notice', 'Account created. Sign in to continue.')
       setIsSubmitting(false)
+      navigate('/login')
+      return
     }
+
+    saveSession({
+      token: 'preview-session',
+      username,
+      role: 'preview',
+    })
+    setIsSubmitting(false)
+    navigate('/dashboard')
   }
   const fieldClass = 'mt-2 w-full rounded-xl border border-[#e2e8e3] bg-white px-3.5 py-3 text-sm font-normal text-[#26362f] outline-none transition placeholder:text-[#a6afa9] focus:border-[#70a88a] focus:ring-4 focus:ring-[#eaf4ed]'
 

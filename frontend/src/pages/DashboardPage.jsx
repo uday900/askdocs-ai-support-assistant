@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bell, ChevronDown, CircleHelp, FolderOpen, LayoutDashboard, LogOut, Menu, MessageCircle, Settings2, Sparkles, Users, X } from 'lucide-react'
-import { apiRequest, clearSession, getApiErrorMessage, getSession } from '../lib/api'
+import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock3, Copy, FileText, FolderOpen, LayoutDashboard, LogOut, Menu, MessageCircle, MoreHorizontal, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { clearSession, getSession } from '../lib/api'
 import Brand from '../components/Brand'
 import DashboardOverview from './DashboardOverview'
 
@@ -9,36 +9,386 @@ const sections = {
   knowledge: { label: 'Knowledge base', icon: FolderOpen, count: true },
   assistant: { label: 'AI assistant', icon: Sparkles },
   conversations: { label: 'Conversations', icon: MessageCircle },
-  analytics: { label: 'Analytics', icon: Settings2 },
   settings: { label: 'Settings', icon: Settings2 },
   team: { label: 'Team members', icon: Users },
 }
-const sectionLinks = ['overview', 'knowledge', 'assistant', 'conversations', 'analytics']
+const sectionLinks = ['overview', 'knowledge', 'assistant', 'conversations']
 const initialDocs = [
-  { name: 'Getting started with Acme', kind: 'PDF', size: '2.4 MB', updated: 'Today, 10:42 AM', color: 'bg-rose-50 text-rose-600' },
-  { name: 'Returns & refund policy', kind: 'DOC', size: '840 KB', updated: 'Yesterday', color: 'bg-blue-50 text-blue-600' },
-  { name: 'Product knowledge base', kind: 'URL', size: 'Website', updated: 'Oct 22, 2025', color: 'bg-emerald-50 text-emerald-700' },
-  { name: 'Shipping and delivery', kind: 'PDF', size: '1.2 MB', updated: 'Oct 20, 2025', color: 'bg-rose-50 text-rose-600' },
+  { name: 'Getting started with Acme', kind: 'PDF', size: '2.4 MB', updated: 'Today, 10:42 AM', color: 'bg-rose-50 text-rose-600', status: 'Ready' },
+  { name: 'Returns & refund policy', kind: 'DOC', size: '840 KB', updated: 'Yesterday', color: 'bg-blue-50 text-blue-600', status: 'Ready' },
+  { name: 'Product knowledge base', kind: 'URL', size: 'Website', updated: 'Oct 22, 2025', color: 'bg-emerald-50 text-emerald-700', status: 'Processing' },
+  { name: 'Shipping and delivery', kind: 'PDF', size: '1.2 MB', updated: 'Oct 20, 2025', color: 'bg-rose-50 text-rose-600', status: 'Ready' },
+  { name: 'Billing and subscription guide', kind: 'PDF', size: '1.8 MB', updated: 'Oct 18, 2025', color: 'bg-amber-50 text-amber-700', status: 'Failed' },
 ]
 
-function SectionContent({ section, company, companyError }) {
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60 * 1000).toISOString()
+const demoConversations = [
+  {
+    id: 'conversation-1',
+    visitor: 'Visitor 1042',
+    startedAt: minutesAgo(18),
+    messages: [
+      { speaker: 'visitor', text: 'Can I change my delivery address?', time: minutesAgo(18), answered: true },
+      { speaker: 'assistant', text: 'You can update the delivery address before your order ships. Open your order details and choose “Edit address”.', time: minutesAgo(17), sources: ['Shipping and delivery'] },
+      { speaker: 'visitor', text: 'Where can I find my order number?', time: minutesAgo(16), answered: true },
+      { speaker: 'assistant', text: 'Your order number is in the confirmation email and in the Orders section of your account.', time: minutesAgo(15), sources: ['Getting started with Acme'] },
+    ],
+  },
+  {
+    id: 'conversation-2',
+    visitor: 'Visitor 1043',
+    startedAt: minutesAgo(74),
+    messages: [
+      { speaker: 'visitor', text: 'Do you ship internationally?', time: minutesAgo(74), answered: false },
+      { speaker: 'visitor', text: 'How long does standard shipping take?', time: minutesAgo(71), answered: true },
+      { speaker: 'assistant', text: 'Standard shipping usually arrives within 3–5 business days.', time: minutesAgo(70), sources: ['Shipping and delivery'] },
+    ],
+  },
+  {
+    id: 'conversation-3',
+    visitor: 'Visitor 1044',
+    startedAt: minutesAgo(310),
+    messages: [
+      { speaker: 'visitor', text: 'My discount code isn’t working', time: minutesAgo(310), answered: false },
+    ],
+  },
+  {
+    id: 'conversation-4',
+    visitor: 'Visitor 1045',
+    startedAt: minutesAgo(1420),
+    messages: [
+      { speaker: 'visitor', text: 'What’s included in the starter plan?', time: minutesAgo(1420), answered: true },
+      { speaker: 'assistant', text: 'The starter plan includes the core support tools, a shared inbox, and access to your help center.', time: minutesAgo(1419), sources: ['Product knowledge base'] },
+    ],
+  },
+  {
+    id: 'conversation-5',
+    visitor: 'Visitor 1046',
+    startedAt: minutesAgo(2880),
+    messages: [
+      { speaker: 'visitor', text: 'Can I return an opened item?', time: minutesAgo(2880), answered: true },
+      { speaker: 'assistant', text: 'Items can be returned within 30 days if they are unused and in their original packaging.', time: minutesAgo(2879), sources: ['Returns & refund policy'] },
+    ],
+  },
+  {
+    id: 'conversation-6',
+    visitor: 'Visitor 1047',
+    startedAt: minutesAgo(4320),
+    messages: [
+      { speaker: 'visitor', text: 'How do I update my billing details?', time: minutesAgo(4320), answered: true },
+      { speaker: 'assistant', text: 'Go to Account settings, then Billing, to update your payment and billing information.', time: minutesAgo(4318), sources: ['Billing and subscription guide'] },
+      { speaker: 'visitor', text: 'Can I download an invoice?', time: minutesAgo(4315), answered: false },
+    ],
+  },
+  {
+    id: 'conversation-7',
+    visitor: 'Visitor 1048',
+    startedAt: minutesAgo(10080),
+    messages: [
+      { speaker: 'visitor', text: 'Do you offer gift cards?', time: minutesAgo(10080), answered: true },
+      { speaker: 'assistant', text: 'Yes, digital gift cards are available from the Gift Cards page.', time: minutesAgo(10079), sources: ['Product knowledge base'] },
+    ],
+  },
+]
+
+function formatConversationTime(value) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+}
+
+function conversationDateKey(value) {
+  const date = new Date(value)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function ConversationView({ conversations, filter, setFilter, onOpenKnowledge }) {
+  const [query, setQuery] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [page, setPage] = useState(1)
+  const [selectedConversationId, setSelectedConversationId] = useState('')
+  const pageSize = 5
+
+  const selectedConversation = conversations.find((item) => item.id === selectedConversationId)
+  const filteredConversations = conversations.filter((conversation) => {
+    const hasUnanswered = conversation.messages.some((message) => message.speaker === 'visitor' && !message.answered)
+    const questionMatches = conversation.messages.some((message) => message.speaker === 'visitor' && message.text.toLowerCase().includes(query.toLowerCase()))
+    const conversationDate = conversationDateKey(conversation.startedAt)
+    return (filter === 'all' || hasUnanswered)
+      && questionMatches
+      && (!startDate || conversationDate >= startDate)
+      && (!endDate || conversationDate <= endDate)
+  })
+  const pageCount = Math.max(1, Math.ceil(filteredConversations.length / pageSize))
+  const visibleConversations = filteredConversations.slice((page - 1) * pageSize, page * pageSize)
+
+  if (selectedConversation) {
+    return <section className="mt-6 overflow-hidden rounded-xl border border-[#e8ede8] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ed] px-5 py-4">
+        <div className="flex items-center gap-3">
+          <button onClick={() => setSelectedConversationId('')} aria-label="Back to conversations" className="rounded-lg p-2 text-[#65736a] hover:bg-[#f3f6f3]"><ArrowLeft size={16} /></button>
+          <div><h2 className="text-sm font-semibold text-[#314037]">{selectedConversation.messages.find((message) => message.speaker === 'visitor')?.text}</h2><p className="mt-1 text-xs text-[#8a958e]">{selectedConversation.visitor} · {formatConversationTime(selectedConversation.startedAt)} · {selectedConversation.messages.length} messages</p></div>
+        </div>
+        {selectedConversation.messages.some((message) => message.speaker === 'visitor' && !message.answered)
+          ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff4e5] px-2.5 py-1 text-[11px] font-medium text-[#a47432]"><CircleAlert size={13} /> Needs attention</span>
+          : <span className="inline-flex items-center gap-1.5 rounded-full bg-[#edf6ee] px-2.5 py-1 text-[11px] font-medium text-[#50805c]"><CircleCheck size={13} /> All answered</span>}
+      </div>
+      <div className="space-y-5 px-5 py-6 sm:px-8">
+        {selectedConversation.messages.map((message, index) => <article key={`${selectedConversation.id}-${index}`} className={`max-w-3xl ${message.speaker === 'assistant' ? 'ml-0 sm:ml-10' : 'mr-0 sm:mr-10'}`}>
+          <div className="mb-1.5 flex items-center justify-between gap-3"><span className="text-[11px] font-semibold text-[#647168]">{message.speaker === 'visitor' ? selectedConversation.visitor : 'AskDocs assistant'}</span><time className="inline-flex shrink-0 items-center gap-1 text-[10px] text-[#9aa49d]"><Clock3 size={11} />{formatConversationTime(message.time)}</time></div>
+          <div className={`rounded-xl border px-4 py-3 text-sm leading-6 ${message.speaker === 'visitor' ? 'border-[#e7ece8] bg-[#fafbfa] text-[#435148]' : 'border-[#e0ece2] bg-[#f3f8f3] text-[#405548]'}`}>
+            <p>{message.text}</p>
+            {message.speaker === 'visitor' && !message.answered && <span className="mt-2 inline-flex rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-semibold text-[#a45c3e]">Unanswered</span>}
+            {message.speaker === 'assistant' && message.sources?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.sources.map((source) => <span key={source} className="inline-flex items-center gap-1 rounded-full border border-[#dfe8df] bg-white px-2 py-1 text-[10px] font-medium text-[#65766a]"><FileText size={10} />{source}</span>)}</div>}
+          </div>
+          {message.speaker === 'visitor' && !message.answered && <button onClick={onOpenKnowledge} className="mt-2 text-left text-xs font-medium text-[#347653] hover:underline">Add a document covering this →</button>}
+        </article>)}
+      </div>
+    </section>
+  }
+
+  return <section className="mt-6 overflow-hidden rounded-xl border border-[#e8ede8] bg-white">
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#edf0ed] px-5 py-4">
+      <div><h2 className="text-sm font-semibold text-[#314037]">{filter === 'unanswered' ? 'Unanswered questions' : 'Visitor conversations'}</h2><p className="mt-1 text-xs text-[#8a958e]">{conversations.length} sessions · one row per visitor session</p></div>
+      <label className="flex w-full max-w-xs items-center gap-2 rounded-lg border border-[#e4eae5] px-3 py-2 text-[#8a958e]"><Search size={14} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Search questions" className="w-full bg-transparent text-xs text-[#34443a] outline-none placeholder:text-[#a3ada6]" /></label>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ed] px-5 py-3">
+      <div className="flex flex-wrap gap-1 rounded-lg bg-[#f5f7f5] p-1">
+        {[['all', 'All'], ['needs-attention', 'Needs attention'], ['unanswered', 'Unanswered questions']].map(([value, label]) => <button key={value} onClick={() => { setFilter(value); setPage(1) }} className={`rounded-md px-3 py-1.5 text-[11px] font-medium ${filter === value ? 'bg-white text-[#286b4f] shadow-sm' : 'text-[#758078] hover:text-[#40504a]'}`}>{label}</button>)}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#7d8981]"><CalendarDays size={14} /><label>From <input type="date" value={startDate} max={endDate || undefined} onChange={(event) => { setStartDate(event.target.value); setPage(1) }} className="ml-1 rounded-md border border-[#e4eae5] bg-white px-2 py-1.5 text-[#526158]" /></label><label>To <input type="date" value={endDate} min={startDate || undefined} onChange={(event) => { setEndDate(event.target.value); setPage(1) }} className="ml-1 rounded-md border border-[#e4eae5] bg-white px-2 py-1.5 text-[#526158]" /></label></div>
+    </div>
+    <div className="divide-y divide-[#f0f2f0]">
+      {visibleConversations.map((conversation) => {
+        const firstQuestion = filter === 'unanswered'
+          ? conversation.messages.find((message) => message.speaker === 'visitor' && !message.answered)
+          : conversation.messages.find((message) => message.speaker === 'visitor')
+        const hasUnanswered = conversation.messages.some((message) => message.speaker === 'visitor' && !message.answered)
+        return <button key={conversation.id} onClick={() => setSelectedConversationId(conversation.id)} className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-[#fafcfa]">
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-[#3d4d43]">{firstQuestion?.text}</span><span className="mt-1 block text-[11px] text-[#929c95]">{conversation.visitor} · {formatConversationTime(conversation.startedAt)}</span></span>
+          <span className="text-xs text-[#77847c]">{conversation.messages.length} messages</span>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${hasUnanswered ? 'bg-[#fff4e5] text-[#a47432]' : 'bg-[#edf6ee] text-[#50805c]'}`}>{hasUnanswered ? 'Needs attention' : 'All answered'}</span>
+        </button>
+      })}
+      {visibleConversations.length === 0 && <p className="px-5 py-12 text-center text-xs text-[#8a958e]">No conversations match these filters.</p>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#edf0ed] px-5 py-3"><p className="text-[11px] text-[#8a958e]">Showing {filteredConversations.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredConversations.length)} of {filteredConversations.length}</p><div className="flex items-center gap-2"><button disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex items-center gap-1 rounded-md border border-[#e4eae5] px-2.5 py-1.5 text-[11px] text-[#526158] disabled:opacity-40"><ChevronLeft size={13} />Previous</button><span className="text-[11px] text-[#7d8981]">Page {page} of {pageCount}</span><button disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} className="inline-flex items-center gap-1 rounded-md border border-[#e4eae5] px-2.5 py-1.5 text-[11px] text-[#526158] disabled:opacity-40">Next<ChevronRight size={13} /></button></div></div>
+  </section>
+}
+
+function CopyButton({ value, label }) {
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      setError('')
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setError('Clipboard access is unavailable. Copy the text manually.')
+    }
+  }
+
+  return <span className="inline-flex flex-col items-start gap-1">
+    <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-lg border border-[#e4eae5] px-3 py-2 text-xs font-medium text-[#526158] transition hover:bg-[#f6f8f6]">{copied ? <Check size={13} /> : <Copy size={13} />}{copied ? 'Copied' : label}</button>
+    {error && <span role="alert" className="text-[10px] text-[#a3443c]">{error}</span>}
+  </span>
+}
+
+function AssistantSetup({ documents }) {
+  const publicKey = 'pk_live_demo_askdocs_8f2d9a41'
+  const [savedWebsites, setSavedWebsites] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('askdocs.allowed-websites') || '[]')
+      return Array.isArray(saved) ? saved.filter((website) => typeof website === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const [websites, setWebsites] = useState(savedWebsites)
+  const [websiteInput, setWebsiteInput] = useState('')
+  const [websiteError, setWebsiteError] = useState('')
+  const [assistantName, setAssistantName] = useState('AskDocs assistant')
+  const [accentColor, setAccentColor] = useState('#0F5F57')
+  const [showEmbedSnippet, setShowEmbedSnippet] = useState(false)
+  const [showAssistantTest, setShowAssistantTest] = useState(false)
+  const [question, setQuestion] = useState('')
+  const [chatMessages, setChatMessages] = useState([
+    { role: 'assistant', text: 'Hi! Ask a question to preview how your assistant might respond.', sources: [], answered: true },
+  ])
+  const [isSending, setIsSending] = useState(false)
+  const embedSnippet = `<script src="https://your-askdocs-domain/widget.js" data-key="${publicKey}"></script>`
+
+  const addWebsite = (event) => {
+    event.preventDefault()
+    setWebsiteError('')
+    const rawValue = websiteInput.trim()
+    if (!rawValue) return
+
+    let url
+    try {
+      url = new URL(rawValue.includes('://') ? rawValue : `https://${rawValue}`)
+    } catch {
+      setWebsiteError('Enter a valid website address, such as shop.example.com.')
+      return
+    }
+    if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || (url.pathname !== '/' && url.pathname !== '') || url.search || url.hash) {
+      setWebsiteError('Enter an HTTPS website host without a path.')
+      return
+    }
+
+    const hostname = url.hostname.toLowerCase()
+    setWebsites((current) => current.includes(hostname) ? current : [...current, hostname])
+    setWebsiteInput('')
+  }
+
+  const removeWebsite = (websiteToRemove) => {
+    setWebsites((current) => current.filter((website) => website !== websiteToRemove))
+  }
+
+  const updateWebsites = () => {
+    try {
+      localStorage.setItem('askdocs.allowed-websites', JSON.stringify(websites))
+      setSavedWebsites(websites)
+      setWebsiteError('')
+      if (!websites.length) setShowEmbedSnippet(false)
+    } catch {
+      setWebsiteError('Could not save allowed websites in this browser.')
+    }
+  }
+
+  const submitQuestion = (event) => {
+    event.preventDefault()
+    const prompt = question.trim()
+    if (!prompt || isSending) return
+
+    setQuestion('')
+    setIsSending(true)
+    setChatMessages((current) => [...current, { role: 'user', text: prompt }])
+
+    window.setTimeout(() => {
+      const lowerQuestion = prompt.toLowerCase()
+      const keywords = lowerQuestion.match(/[a-z0-9]+/g) || []
+      const matchingDocs = documents.filter((doc) => doc.status === 'Ready' && keywords.some((word) => word.length > 3 && doc.name.toLowerCase().includes(word)))
+      const source = matchingDocs[0]
+      const answer = source
+        ? `This preview found a potentially relevant source: ${source.name}. The live assistant will use your connected document content to provide a grounded answer.`
+        : 'I could not find a matching source in the preview documents. Try adding a document that covers this question.'
+      setChatMessages((current) => [...current, { role: 'assistant', text: answer, sources: source ? [source.name] : [], answered: Boolean(source) }])
+      setIsSending(false)
+    }, 350)
+  }
+
+  return <div className="mt-6 grid gap-5 xl:grid-cols-2">
+    <section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7">
+      <div><h2 className="text-sm font-semibold text-[#314037]">Install your assistant</h2><p className="mt-1 text-xs leading-5 text-[#8a958e]">Set up the widget for your website. The key is public and is not a secret.</p></div>
+      <div className="mt-6 space-y-6">
+        <div><p className="text-xs font-semibold text-[#526158]">Public key</p><div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e4eae5] bg-[#fafbfa] p-3"><code className="text-sm text-[#435148]">***{publicKey.slice(-6)}</code><CopyButton value={publicKey} label="Copy key" /></div><p className="mt-1.5 text-[10px] text-[#929c95]">This public identifier is safe to include in your website.</p></div>
+        <div><p className="text-xs font-semibold text-[#526158]">Allowed websites</p><form onSubmit={addWebsite} className="mt-2 flex flex-wrap gap-2"><input value={websiteInput} onChange={(event) => setWebsiteInput(event.target.value)} placeholder="shop.example.com" className="min-w-[180px] flex-1 rounded-lg border border-[#e4eae5] px-3 py-2 text-xs text-[#34443a] outline-none focus:border-[#70a88a]" /><button className="rounded-lg border border-[#e4eae5] px-3 py-2 text-xs font-medium text-[#526158] hover:bg-[#f6f8f6]">Add website</button></form>{websiteError && <p role="alert" className="mt-2 text-xs text-[#a3443c]">{websiteError}</p>}<div className="mt-3 flex flex-wrap gap-2">{websites.map((website) => <span key={website} className="inline-flex items-center gap-1 rounded-full bg-[#edf5ee] py-1 pl-2.5 pr-1 text-[11px] text-[#397c59]">{website}<button type="button" aria-label={`Remove ${website}`} onClick={() => removeWebsite(website)} className="grid size-5 place-items-center rounded-full text-[#64836e] hover:bg-[#dcebdd] hover:text-[#a14d45]"><X size={12} /></button></span>)}</div><button onClick={updateWebsites} disabled={savedWebsites.length === websites.length && websites.every((website, index) => website === savedWebsites[index])} className="mt-3 rounded-lg bg-[#1c6b54] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#165943] disabled:cursor-not-allowed disabled:opacity-50">Update allowed websites</button></div>
+        <div><p className="text-xs font-semibold text-[#526158]">Embed script</p><button type="button" aria-expanded={showEmbedSnippet} disabled={!savedWebsites.length} onClick={() => setShowEmbedSnippet((shown) => !shown)} className="mt-2 rounded-lg border border-[#e4eae5] px-3 py-2 text-xs font-medium text-[#526158] transition hover:bg-[#f6f8f6] disabled:cursor-not-allowed disabled:opacity-50">{showEmbedSnippet ? 'Hide embed script' : 'Load embed script'}</button>{showEmbedSnippet && <><div className="mt-2 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-[#e4eae5] bg-[#fafbfa] p-3"><code className="min-w-0 flex-1 break-all text-[11px] leading-5 text-[#526158]">{embedSnippet}</code><CopyButton value={embedSnippet} label="Copy script" /></div><p className="mt-1.5 text-[10px] text-[#929c95]">Replace the placeholder script URL with your deployed widget URL.</p></>}</div>
+        <p className={`rounded-lg px-3 py-2.5 text-xs font-medium ${savedWebsites.length ? 'bg-[#edf6ee] text-[#50805c]' : 'bg-[#fff4e5] text-[#a47432]'}`}>{savedWebsites.length ? 'Ready' : 'Set your website address first'}</p>
+      </div>
+    </section>
+
+    <div className="space-y-5">
+      <section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7"><h2 className="text-sm font-semibold text-[#314037]">Widget branding</h2><p className="mt-1 text-xs text-[#8a958e]">Preview how the assistant appears to visitors.</p><div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]"><label className="text-xs font-medium text-[#526158]">Assistant name<input value={assistantName} onChange={(event) => setAssistantName(event.target.value)} className="mt-2 w-full rounded-lg border border-[#e4eae5] px-3 py-2.5 text-sm text-[#435148] outline-none focus:border-[#70a88a]" /></label><label className="text-xs font-medium text-[#526158]">Brand color<input aria-label="Widget brand color" type="color" value={accentColor} onChange={(event) => setAccentColor(event.target.value)} className="mt-2 block h-10 w-16 cursor-pointer rounded-lg border border-[#e4eae5] bg-white p-1" /></label></div><button type="button" disabled={!assistantName.trim()} onClick={() => setShowAssistantTest((shown) => !shown)} className="mt-5 rounded-lg bg-[#1c6b54] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#165943] disabled:cursor-not-allowed disabled:opacity-50">{showAssistantTest ? 'Hide test chat' : 'Test your assistant'}</button></section>
+      {showAssistantTest && <section className="flex h-[470px] flex-col overflow-hidden rounded-xl border border-[#e8ede8] bg-white">
+        <div className="flex items-center justify-between px-4 py-3.5 text-white" style={{ backgroundColor: accentColor }}><div><h2 className="text-sm font-semibold">{assistantName || 'AskDocs assistant'}</h2><p className="mt-0.5 text-[10px] text-white/75">Preview chat · local demo</p></div><MessageCircle size={18} /></div>
+        <div className="flex-1 space-y-3 overflow-y-auto bg-[#f6f8f8] p-4" aria-live="polite">
+          {chatMessages.map((message, index) => <div key={`${message.role}-${index}`} className={`max-w-[88%] ${message.role === 'user' ? 'ml-auto' : ''}`}>
+            <p className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm text-white' : 'rounded-bl-sm border border-[#e3e8e8] bg-white text-[#435148]'}`} style={message.role === 'user' ? { backgroundColor: accentColor } : undefined}>{message.text}</p>
+            {message.role === 'assistant' && message.answered === false && <span className="mt-1 inline-block rounded-full bg-[#eceeee] px-2 py-0.5 text-[10px] text-[#666]">No matching source</span>}
+            {message.sources?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{message.sources.map((source) => <span key={source} className="rounded-full bg-[#e3f1ef] px-2 py-0.5 text-[10px] text-[#0F5F57]">{source}</span>)}</div>}
+          </div>)}
+          {isSending && <p className="w-fit rounded-xl border border-[#e3e8e8] bg-white px-3 py-2 text-xs text-[#758078]">Looking through your documents…</p>}
+        </div>
+        <form onSubmit={submitQuestion} className="flex gap-2 border-t border-[#e3e8e8] bg-white p-3"><input maxLength={500} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Type your question…" className="min-w-0 flex-1 rounded-lg border border-[#cfd8d8] px-3 py-2 text-sm outline-none focus:border-[#0F5F57]" /><button disabled={!question.trim() || isSending} aria-label="Send question" className="rounded-lg px-3 text-white disabled:opacity-50" style={{ backgroundColor: accentColor }}><Send size={15} /></button></form>
+        <p className="border-t border-[#edf0ed] px-4 py-2 text-[10px] text-[#8a958e]">Preview responses are local examples, not live AI answers. API calls are disabled.</p>
+      </section>}
+    </div>
+  </div>
+}
+
+function SectionContent({ section, company, companyError, documents, setDocuments, search, setSearch, onAddKnowledge, conversations, conversationFilter, setConversationFilter, onOpenKnowledge }) {
+  const [openDocumentMenu, setOpenDocumentMenu] = useState('')
+  const [documentStatus, setDocumentStatus] = useState('All statuses')
+  const [documentPage, setDocumentPage] = useState(1)
+  const [settingsTab, setSettingsTab] = useState('General')
+  const [passwordNotice, setPasswordNotice] = useState('')
+  const documentsPerPage = 3
+
+  const matchingDocuments = documents.filter((doc) => doc.name.toLowerCase().includes(search.toLowerCase())
+    && (documentStatus === 'All statuses' || doc.status === documentStatus))
+  const pageCount = Math.max(1, Math.ceil(matchingDocuments.length / documentsPerPage))
+  const visibleDocuments = matchingDocuments.slice((documentPage - 1) * documentsPerPage, documentPage * documentsPerPage)
+
   if (section === 'team') {
     return <section className="mx-auto mt-10 max-w-2xl rounded-2xl border border-[#e8ede8] bg-white p-8 text-center shadow-sm sm:p-12"><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#f2f7f2] text-[#4c805d]"><Users size={21} /></span><h2 className="mt-5 text-lg font-semibold text-[#314037]">Team management is coming soon</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#7b8780]">This option isn’t enabled for your workspace yet. We’ll notify you as soon as you can invite and manage team members.</p><span className="mt-5 inline-flex rounded-full bg-[#f3f6f3] px-3 py-1 text-[11px] font-medium text-[#748078]">Not available yet</span></section>
   }
   if (section === 'settings') {
     const fields = [['Company name', company?.companyName], ['Workspace username', company?.username], ['Public key', company?.publicKey]]
-    return <div className="mt-6 grid gap-5 lg:grid-cols-[220px_1fr]"><nav className="h-fit rounded-xl border border-[#e8ede8] bg-white p-2">{['General', 'Security', 'Notifications'].map((tab, index) => <button key={tab} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-xs font-medium ${index === 0 ? 'bg-[#edf5ee] text-[#286b4f]' : 'text-[#69766e] hover:bg-[#f5f8f5]'}`}>{tab}</button>)}</nav><section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7"><h2 className="text-sm font-semibold text-[#314037]">General settings</h2><p className="mt-1 text-xs text-[#8a958e]">Manage your company workspace details.</p><div className="mt-6 grid max-w-xl gap-4">{fields.map(([label, value]) => <label key={label} className="text-xs font-medium text-[#526158]">{label}<input readOnly value={value || ''} placeholder={`Loading ${label.toLowerCase()}…`} className="mt-2 w-full rounded-lg border border-[#e4eae5] bg-[#fafbfa] px-3 py-2.5 text-sm text-[#435148] outline-none" /></label>)}</div>{companyError && <p role="alert" className="mt-4 text-xs text-[#a3443c]">Could not load workspace settings: {companyError}</p>}<p className="mt-5 text-[11px] text-[#9aa49d]">Settings are read-only in this preview.</p></section></div>
+    return <div className="mt-6 grid gap-5 lg:grid-cols-[220px_1fr]">
+      <nav aria-label="Settings sections" className="h-fit rounded-xl border border-[#e8ede8] bg-white p-2">
+        {['General', 'Security', 'Notifications'].map((tab) => <button key={tab} type="button" aria-pressed={settingsTab === tab} onClick={() => { setSettingsTab(tab); setPasswordNotice('') }} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-xs font-medium ${settingsTab === tab ? 'bg-[#edf5ee] text-[#286b4f]' : 'text-[#69766e] hover:bg-[#f5f8f5]'}`}>{tab}</button>)}
+      </nav>
+      <section className="rounded-xl border border-[#e8ede8] bg-white p-5 sm:p-7">
+        {settingsTab === 'General' && <>
+          <h2 className="text-sm font-semibold text-[#314037]">General settings</h2><p className="mt-1 text-xs text-[#8a958e]">Manage your company workspace details.</p>
+          <div className="mt-6 grid max-w-xl gap-4">{fields.map(([label, value]) => <label key={label} className="text-xs font-medium text-[#526158]">{label}<input readOnly value={value || ''} placeholder={`Loading ${label.toLowerCase()}…`} className="mt-2 w-full rounded-lg border border-[#e4eae5] bg-[#fafbfa] px-3 py-2.5 text-sm text-[#435148] outline-none" /></label>)}</div>
+          {companyError && <p role="alert" className="mt-4 text-xs text-[#a3443c]">Could not load workspace settings: {companyError}</p>}
+          <p className="mt-5 text-[11px] text-[#9aa49d]">Settings are read-only in this preview.</p>
+        </>}
+        {settingsTab === 'Security' && <>
+          <h2 className="text-sm font-semibold text-[#314037]">Change password</h2><p className="mt-1 text-xs text-[#8a958e]">Update the password you use to sign in.</p>
+          <form onSubmit={(event) => { event.preventDefault(); setPasswordNotice('Password changes are not enabled in this preview. Connect the account API to update your password.') }} className="mt-6 grid max-w-xl gap-4">
+            <label className="text-xs font-medium text-[#526158]">Current password<input required name="currentPassword" type="password" autoComplete="current-password" className="mt-2 w-full rounded-lg border border-[#e4eae5] px-3 py-2.5 text-sm text-[#435148] outline-none focus:border-[#70a88a]" /></label>
+            <label className="text-xs font-medium text-[#526158]">New password<input required name="newPassword" type="password" autoComplete="new-password" minLength={8} className="mt-2 w-full rounded-lg border border-[#e4eae5] px-3 py-2.5 text-sm text-[#435148] outline-none focus:border-[#70a88a]" /></label>
+            <button type="submit" className="w-fit rounded-lg bg-[#1c6b54] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#165943]">Change password</button>
+          </form>
+          {passwordNotice && <p role="status" className="mt-4 rounded-lg bg-[#fff4e5] px-3 py-2.5 text-xs text-[#8a642d]">{passwordNotice}</p>}
+        </>}
+        {settingsTab === 'Notifications' && <div className="grid min-h-64 place-items-center text-center"><div><span className="mx-auto grid size-11 place-items-center rounded-xl bg-[#f2f7f2] text-[#4c805d]"><Bell size={19} /></span><h2 className="mt-4 text-sm font-semibold text-[#314037]">No notifications yet</h2><p className="mt-1 max-w-sm text-xs leading-5 text-[#8a958e]">Workspace updates and important alerts will appear here.</p></div></div>}
+      </section>
+    </div>
   }
 
-  const content = {
-    knowledge: ['Knowledge sources', 'Add and organize the content your AI assistant uses to answer questions.', 'Your knowledge sources will appear here once connected.'],
-    assistant: ['AI assistant', 'Configure how your assistant looks and responds to customers.', 'Assistant settings and preview will appear here.'],
-    conversations: ['Conversations', 'Review customer conversations and follow up when an answer needs a human touch.', 'Your conversations will appear here.'],
-    analytics: ['Analytics', 'Understand what customers ask and how your assistant is performing.', 'Analytics will appear here as your workspace collects activity.'],
+  if (section === 'knowledge') {
+    return <section className="mt-6 overflow-hidden rounded-xl border border-[#e8ede8] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ed] px-5 py-4">
+        <div><h2 className="text-sm font-semibold text-[#314037]">Knowledge sources</h2><p className="mt-1 text-xs text-[#8a958e]">Add and organize the content your AI assistant uses to answer questions.</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex w-56 items-center gap-2 rounded-lg border border-[#e4eae5] px-3 py-2 text-[#8a958e]"><Search size={14} /><input value={search} onChange={(event) => { setSearch(event.target.value); setDocumentPage(1) }} placeholder="Search sources" className="w-full bg-transparent text-xs text-[#34443a] outline-none placeholder:text-[#a3ada6]" /></label>
+          <select aria-label="Filter documents by status" value={documentStatus} onChange={(event) => { setDocumentStatus(event.target.value); setDocumentPage(1) }} className="rounded-lg border border-[#e4eae5] bg-white px-3 py-2 text-xs text-[#526158]"><option>All statuses</option><option>Ready</option><option>Processing</option><option>Failed</option></select>
+          <button onClick={onAddKnowledge} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1c6b54] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#165943]"><FileText size={13} />Add knowledge base</button>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-left">
+          <thead><tr className="border-b border-[#edf0ed] bg-[#fafbfa] text-[10px] font-medium text-[#97a19a]"><th className="px-5 py-3 font-medium">NAME</th><th className="px-3 py-3 font-medium">TYPE</th><th className="px-3 py-3 font-medium">SIZE</th><th className="px-3 py-3 font-medium">STATUS</th><th className="px-3 py-3 font-medium">LAST UPDATED</th><th className="px-4 py-3" /></tr></thead>
+          <tbody>{visibleDocuments.map((doc) => <tr key={doc.name} className="border-b border-[#f0f2f0] last:border-0">
+            <td className="px-5 py-3"><div className="flex items-center gap-2.5"><span className={`grid size-8 place-items-center rounded-lg ${doc.color}`}><FolderOpen size={15} /></span><span className="max-w-[240px] truncate text-xs font-medium text-[#435148]">{doc.name}</span></div></td>
+            <td className="px-3 py-3"><span className="rounded-md bg-[#f3f5f3] px-1.5 py-1 text-[9px] font-semibold text-[#78847c]">{doc.kind}</span></td>
+            <td className="px-3 py-3 text-[11px] text-[#87928b]">{doc.size}</td>
+            <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-[10px] font-medium ${doc.status === 'Ready' ? 'bg-[#edf6ee] text-[#50805c]' : doc.status === 'Processing' ? 'bg-[#eaf1f7] text-[#547c9e]' : 'bg-[#fff0e8] text-[#a45c3e]'}`}>{doc.status}</span></td>
+            <td className="px-3 py-3 text-[11px] text-[#87928b]">{doc.updated}</td>
+            <td className="relative px-4 py-3 text-right">
+              <button aria-label={`Options for ${doc.name}`} aria-expanded={openDocumentMenu === doc.name} onClick={() => setOpenDocumentMenu((current) => current === doc.name ? '' : doc.name)} className="rounded p-1 text-[#a0aaa3] hover:bg-[#f3f6f3]"><MoreHorizontal size={16} /></button>
+              {openDocumentMenu === doc.name && <div className="absolute right-4 top-10 z-10 w-28 rounded-lg border border-[#e6ece7] bg-white p-1.5 shadow-lg"><button onClick={() => { setDocuments((current) => current.filter((item) => item.name !== doc.name)); setDocumentPage(1); setOpenDocumentMenu('') }} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-[#a14d45] hover:bg-[#fff5f4]"><Trash2 size={13} /> Delete</button></div>}
+            </td>
+          </tr>)}</tbody>
+        </table>
+        {matchingDocuments.length === 0 && <p className="px-5 py-10 text-center text-xs text-[#8a958e]">No sources match these filters.</p>}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#edf0ed] px-5 py-3"><p className="text-[11px] text-[#8a958e]">Showing {matchingDocuments.length ? (documentPage - 1) * documentsPerPage + 1 : 0}–{Math.min(documentPage * documentsPerPage, matchingDocuments.length)} of {matchingDocuments.length}</p><div className="flex items-center gap-2"><button disabled={documentPage === 1} onClick={() => setDocumentPage((page) => Math.max(1, page - 1))} className="rounded-md border border-[#e4eae5] px-2.5 py-1.5 text-[11px] text-[#526158] disabled:opacity-40">Previous</button><span className="text-[11px] text-[#7d8981]">Page {documentPage} of {pageCount}</span><button disabled={documentPage >= pageCount} onClick={() => setDocumentPage((page) => Math.min(pageCount, page + 1))} className="rounded-md border border-[#e4eae5] px-2.5 py-1.5 text-[11px] text-[#526158] disabled:opacity-40">Next</button></div></div>
+    </section>
   }
-  const [title, description, emptyText] = content[section] || content.knowledge
-  const Icon = sections[section]?.icon || FolderOpen
-  return <section className="mt-6 rounded-xl border border-[#e8ede8] bg-white p-6 sm:p-8"><div className="flex items-start gap-3"><span className="grid size-10 place-items-center rounded-xl bg-[#edf5ee] text-[#397c59]"><Icon size={18} /></span><div><h2 className="text-sm font-semibold text-[#314037]">{title}</h2><p className="mt-1 max-w-xl text-xs leading-5 text-[#8a958e]">{description}</p></div></div><div className="mt-10 rounded-xl border border-dashed border-[#dfe7e0] bg-[#fbfcfb] px-5 py-12 text-center"><p className="text-sm font-medium text-[#65736a]">{emptyText}</p></div></section>
+
+  if (section === 'conversations') {
+    return <ConversationView conversations={conversations} filter={conversationFilter} setFilter={setConversationFilter} onOpenKnowledge={onOpenKnowledge} />
+  }
+  if (section === 'assistant') return <AssistantSetup documents={documents} />
+  return null
 }
 
 export default function DashboardPage({ navigate, path }) {
@@ -46,32 +396,23 @@ export default function DashboardPage({ navigate, path }) {
   const activeSection = sections[routeSection] ? routeSection : 'overview'
   const active = sections[activeSection].label
   const [search, setSearch] = useState('')
+  const [conversationFilter, setConversationFilter] = useState('all')
   const [documents, setDocuments] = useState(initialDocs)
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [session] = useState(() => getSession())
-  const [company, setCompany] = useState(null)
-  const [companyError, setCompanyError] = useState('')
+  const [company] = useState(() => ({
+    companyName: 'Acme',
+    username: getSession()?.username || '',
+    publicKey: 'preview-public-key',
+  }))
+  const companyError = ''
   const fileInput = useRef(null)
   const profileRef = useRef(null)
   useEffect(() => {
     if (!session?.token) {
       navigate('/login')
-      return undefined
     }
-    let isCurrent = true
-    apiRequest('/api/v1/company', { token: session.token })
-      .then((result) => { if (isCurrent) setCompany(result?.data || null) })
-      .catch((error) => {
-        if (!isCurrent) return
-        if (error.status === 401) {
-          clearSession()
-          navigate('/login')
-          return
-        }
-        setCompanyError(getApiErrorMessage(error))
-      })
-    return () => { isCurrent = false }
   }, [navigate, session])
 
   useEffect(() => {
@@ -89,9 +430,13 @@ export default function DashboardPage({ navigate, path }) {
     setMenuOpen(false)
     navigate(section === 'overview' ? '/dashboard' : `/dashboard/${section}`)
   }
+  const openUnansweredQuestions = () => {
+    setConversationFilter('unanswered')
+    goToSection('conversations')
+  }
   const onFilesSelected = (event) => {
     const files = Array.from(event.target.files || [])
-    setDocuments((current) => [...files.map((file) => ({ name: file.name, kind: file.name.split('.').pop()?.toUpperCase() || 'FILE', size: `${(file.size / 1024 / 1024).toFixed(1)} MB`, updated: 'Just now', color: 'bg-amber-50 text-amber-700' })), ...current])
+    setDocuments((current) => [...files.map((file) => ({ name: file.name, kind: file.name.split('.').pop()?.toUpperCase() || 'FILE', size: `${(file.size / 1024 / 1024).toFixed(1)} MB`, updated: 'Just now', color: 'bg-amber-50 text-amber-700', status: 'Processing' })), ...current])
     event.target.value = ''
   }
   const currentHeading = activeSection === 'overview' ? `Good morning, ${session?.username || 'there'}` : active
@@ -116,7 +461,7 @@ export default function DashboardPage({ navigate, path }) {
         </div>
       </header>
       <main className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8 sm:py-9">
-        {activeSection === 'overview' ? <DashboardOverview company={company} companyError={companyError} currentHeading={currentHeading} documents={documents} onAddKnowledge={() => fileInput.current?.click()} goToSection={goToSection} search={search} setSearch={setSearch} /> : <><div className="mb-7"><p className="text-xs font-medium text-[#8a968e]">{company?.companyName || 'Company workspace'}</p><h1 className="mt-1.5 text-2xl font-semibold tracking-[-.04em] text-[#1e2d24] sm:text-[28px]">{active}</h1><p className="mt-1.5 text-sm text-[#7a877f]">Manage your company support workspace.</p></div><SectionContent section={activeSection} company={company} companyError={companyError} /></>}
+        {activeSection === 'overview' ? <DashboardOverview company={company} companyError={companyError} currentHeading={currentHeading} documents={documents} conversations={demoConversations} onAddKnowledge={() => fileInput.current?.click()} goToSection={goToSection} onViewUnanswered={openUnansweredQuestions} /> : <><div className="mb-7"><p className="text-xs font-medium text-[#8a968e]">{company?.companyName || 'Company workspace'}</p><h1 className="mt-1.5 text-2xl font-semibold tracking-[-.04em] text-[#1e2d24] sm:text-[28px]">{active}</h1><p className="mt-1.5 text-sm text-[#7a877f]">{activeSection === 'assistant' ? 'Set up, test, and brand the widget.' : 'Manage your company support workspace.'}</p></div><SectionContent section={activeSection} company={company} companyError={companyError} documents={documents} setDocuments={setDocuments} search={search} setSearch={setSearch} onAddKnowledge={() => fileInput.current?.click()} conversations={demoConversations} conversationFilter={conversationFilter} setConversationFilter={setConversationFilter} onOpenKnowledge={() => goToSection('knowledge')} /></>}
         <input ref={fileInput} type="file" multiple className="hidden" onChange={onFilesSelected} />
       </main>
     </div>
