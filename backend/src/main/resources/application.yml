@@ -5,7 +5,7 @@ spring:
 
   datasource:
     url: ${DB_URL}
-    username: ${DB_USER}
+    username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
   jpa:
@@ -35,19 +35,17 @@ spring:
         distance-type: COSINE_DISTANCE
 
 jwt:
-  secret-key: ${JWT_SECRET_KEY}
+  secret-key: ${JWT_SECRET}
   expiration: 7200000
 
 
 askdocs:
 
-  storage-path: ${ASKDOCS_STORAGE_PATH:./storage}
-
-  base:
-    url: ${ASKDOCS_BASE_URL:http://localhost:8080}
+  storage:
+    path: ${ASKDOCS_STORAGE_PATH}
 
   embed:
-    script-url: ${ASKDOCS_WIDGET_SCRIPT_URL:http://localhost:8080/widget.js}
+    script-url: ${ASKDOCS_WIDGET_SCRIPT_URL}
 
   chat:
     min-similarity: 0.4     # starting guess, you will tune it (section 8)
