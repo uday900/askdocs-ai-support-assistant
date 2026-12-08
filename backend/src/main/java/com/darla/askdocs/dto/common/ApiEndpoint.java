@@ -15,6 +15,8 @@ public class ApiEndpoint {
     public static final String COMPANY = API + VERSION + "/company";
     public static final String DOCUMENT = API + VERSION + "/document";
     public static final String CHAT = API + VERSION + "/chat";
+    public static final String CONVERSATION = "/conversation";
+    public static final String SEND_MESSAGE = "/send-message";
 
     public static final String[] SWAGGER_URLS = {
             "/v2/api-docs",
@@ -31,7 +33,7 @@ public class ApiEndpoint {
     };
 
     public static final String[] PUBLIC_URLS = Stream.of(
-                    new String[]{AUTH + "/**" , CHAT + "/**", "/widget.js", "/demo.html"},
+                    new String[]{AUTH + "/**" , CHAT + SEND_MESSAGE, "/widget.js", "/demo.html"},
                     SWAGGER_URLS
             ).flatMap(Arrays::stream)
             .toArray(String[]::new);

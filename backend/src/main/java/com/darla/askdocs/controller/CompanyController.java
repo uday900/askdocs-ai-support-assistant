@@ -2,6 +2,7 @@ package com.darla.askdocs.controller;
 
 import com.darla.askdocs.dto.common.ApiEndpoint;
 import com.darla.askdocs.dto.common.ApiResponse;
+import com.darla.askdocs.dto.auth.UpdatePasswordRequest;
 import com.darla.askdocs.dto.common.UpdateAllowedOriginsRequest;
 import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.dto.common.UnansweredQuestionDto;
@@ -28,8 +29,18 @@ public class CompanyController {
     private final CompanyService companyService;
 
     @Operation(summary = "Get company details", description = "Fetches details of a company by its ID.")
-    @GetMapping
+    @GetMapping("/me")
     public ResponseEntity<ApiResponse> getCompanyDetails() {
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        companyService.getCompanyDetails(SecurityUtils.getCurrentCompanyId()),
+                        "Successfully fetched company details")
+        );
+    }
+
+    @Operation(summary = "Get company details", description = "Fetches details of a company by its ID.")
+    @GetMapping("/dashboard")
+    public ResponseEntity<ApiResponse> getCompanyDashboardDetails() {
         return ResponseEntity.ok(
                 ApiResponse.success(
                         companyService.getCompanyDashboard(SecurityUtils.getCurrentCompanyId()),
@@ -83,6 +94,18 @@ public class CompanyController {
                 ),
                 "Successfully fetched unanswered questions"
         ));
+    }
+
+    @Operation(
+            summary = "Update password",
+            description = "Updates the authenticated company's password after verifying its current password."
+    )
+    @PatchMapping("/password")
+    public ResponseEntity<ApiResponse<Void>> updatePassword(
+            @Valid @RequestBody UpdatePasswordRequest request
+    ) {
+        companyService.updatePassword(SecurityUtils.getCurrentCompanyId(), request);
+        return ResponseEntity.ok(ApiResponse.success("Successfully updated password"));
     }
 
 }

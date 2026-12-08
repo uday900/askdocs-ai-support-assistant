@@ -2,11 +2,12 @@ package com.darla.askdocs.controller;
 
 import com.darla.askdocs.dto.common.ApiEndpoint;
 import com.darla.askdocs.dto.common.ApiResponse;
+import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.dto.document.DocumentResponse;
+import com.darla.askdocs.enums.DocumentStatus;
 import com.darla.askdocs.service.DocumentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -28,7 +28,7 @@ public class DocumentController {
 
     @Operation(
             summary = "Upload a document",
-            description = "Uploads a document for the authenticated company."
+            description = "Uploads a PDF, DOCX, or TXT document for the authenticated company."
     )
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<DocumentResponse>> upload(
@@ -45,10 +45,19 @@ public class DocumentController {
                 .body(ApiResponse.success(response, "Successfully uploaded document"));
     }
 
-    @Operation(summary = "List documents", description = "Returns documents belonging to the authenticated company.")
+    @Operation(summary = "List documents", description = "Returns a filtered page of documents belonging to the authenticated company.")
     @GetMapping
-    public ResponseEntity<ApiResponse<List<DocumentResponse>>> list() {
-        List<DocumentResponse> documents = service.list().stream().map(DocumentResponse::from).toList();
+    public ResponseEntity<ApiResponse<PagedResponse<DocumentResponse>>> list(
+            @Parameter(description = "Zero-based page number")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of documents per page (1-100)")
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Filter by document status")
+            @RequestParam(required = false) DocumentStatus status,
+            @Parameter(description = "Case-insensitive filename search")
+            @RequestParam(required = false) String search
+    ) {
+        PagedResponse<DocumentResponse> documents = service.list(page, size, status, search);
         return ResponseEntity.ok(ApiResponse.success(documents, "Successfully fetched documents"));
     }
 

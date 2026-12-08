@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -34,6 +35,15 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 "Request validation failed",
                 ErrorCode.INVALID_REQUEST_BODY
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRequestParameter(MethodArgumentTypeMismatchException ex) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid request parameter: " + ex.getName(),
+                ErrorCode.INVALID_PARAMETER
         );
     }
 

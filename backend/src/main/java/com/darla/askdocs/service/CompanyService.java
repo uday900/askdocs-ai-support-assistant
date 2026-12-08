@@ -1,14 +1,15 @@
 package com.darla.askdocs.service;
 
 import com.darla.askdocs.dto.common.CompanyDetails;
+import com.darla.askdocs.dto.common.ConversationSummaryDto;
 import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.dto.common.UnansweredQuestionDto;
 import com.darla.askdocs.dto.common.CompanyDashboardDto;
 import com.darla.askdocs.dto.common.LatestDocumentDto;
 import com.darla.askdocs.dto.common.UnansweredDashboardDto;
 import com.darla.askdocs.dto.auth.SignupDto;
+import com.darla.askdocs.dto.auth.UpdatePasswordRequest;
 import com.darla.askdocs.entity.Company;
-import com.darla.askdocs.entity.Document;
 import com.darla.askdocs.entity.QuestionLog;
 import com.darla.askdocs.enums.ErrorCode;
 import com.darla.askdocs.enums.DocumentStatus;
@@ -16,6 +17,7 @@ import com.darla.askdocs.exception.AskDocksException;
 import com.darla.askdocs.repository.CompanyRepository;
 import com.darla.askdocs.repository.DocumentRepository;
 import com.darla.askdocs.repository.QuestionLogRepository;
+import com.darla.askdocs.repository.ConversationSummaryProjection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,7 +30,9 @@ import org.springframework.beans.factory.annotation.Value;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -66,6 +70,34 @@ public class CompanyService {
                 passwordEncoder.encode(signupDto.getPassword())
         );
         return companyRepository.save(company);
+    }
+
+    @Transactional
+    public void updatePassword(UUID companyId, UpdatePasswordRequest request) {
+        Company company = companyRepository.findByCompanyId(companyId)
+                .orElseThrow(() -> new AskDocksException(
+                        HttpStatus.NOT_FOUND,
+                        RESOURCE_NOT_FOUND,
+                        "Company not found"
+                ));
+
+        if (!passwordEncoder.matches(request.currentPassword(), company.getPassword())) {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.INVALID_CREDENTIALS,
+                    "Current password is incorrect"
+            );
+        }
+        if (passwordEncoder.matches(request.newPassword(), company.getPassword())) {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.INVALID_PARAMETER,
+                    "New password must be different from the current password"
+            );
+        }
+
+        company.setPassword(passwordEncoder.encode(request.newPassword()));
+        companyRepository.save(company);
     }
 
     public CompanyDetails getCompanyDetails(UUID companyId) {
@@ -189,7 +221,6 @@ public class CompanyService {
                 company.getCompanyId(),
                 company.getCompanyName(),
                 company.getUsername(),
-                company.getEmail(),
                 0,
                 totalDocsCount,
                 metrics,
@@ -214,6 +245,18 @@ public class CompanyService {
                         "Company not found"
                 ));
 
+        boolean hasDocuments = documentRepository.countByCompanyIdAndStatus(
+                companyId,
+                DocumentStatus.READY
+        ) > 0;
+        if (!hasDocuments && getAllowedOrigins(company).isEmpty()) {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.INVALID_PARAMETER,
+                    "Upload at least one document and add an allowed origin before generating the embed script"
+            );
+        }
+
         return "<script src=\"%s\" data-public-key=\"%s\" async></script>"
                 .formatted(escapeHtmlAttribute(widgetScriptUrl), escapeHtmlAttribute(company.getPublicKey()));
     }
@@ -226,7 +269,7 @@ public class CompanyService {
                 .replace("'", "&#39;");
     }
 
-    public CompanyDetails updateAllowedOrigins(UUID companyId, List<String> allowedOrigins) {
+    public List<String> updateAllowedOrigins(UUID companyId, List<String> allowedOrigins) {
         Company company = companyRepository.findByCompanyId(companyId)
                 .orElseThrow(() -> new AskDocksException(
                         HttpStatus.NOT_FOUND,
@@ -243,7 +286,12 @@ public class CompanyService {
                 ? null
                 : String.join(",", normalizedOrigins));
 
-        return toCompanyDetails(companyRepository.save(company));
+        return companyRepository.save(company).getAllowedOrigin() == null
+                ? List.of()
+                : List.of(company.getAllowedOrigin().split(",")).stream()
+                        .map(String::trim)
+                        .filter(origin -> !origin.isEmpty())
+                        .toList();
     }
 
     public PagedResponse<UnansweredQuestionDto> getUnansweredQuestions(
@@ -269,6 +317,57 @@ public class CompanyService {
                         .map(question -> new UnansweredQuestionDto(
                                 question.getQuestion(),
                                 question.getCreatedAt()
+                        ))
+                        .toList(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<ConversationSummaryDto> getConversationSummaries(
+            UUID companyId,
+            int page,
+            int size,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String search,
+            Boolean allAnswered
+    ) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.INVALID_PARAMETER,
+                    "Page must be zero or greater and size must be between 1 and 100"
+            );
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new AskDocksException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.INVALID_PARAMETER,
+                    "fromDate must be on or before toDate"
+            );
+        }
+
+        String normalizedSearch = search == null ? "" : search.strip();
+        Page<ConversationSummaryProjection> result = questionLogRepository.findConversationSummaries(
+                companyId,
+                fromDate,
+                toDate,
+                normalizedSearch,
+                allAnswered,
+                PageRequest.of(page, size)
+        );
+        return new PagedResponse<>(
+                result.getContent().stream()
+                        .map(summary -> new ConversationSummaryDto(
+                                summary.getSessionId(),
+                                summary.getFirstQuestion(),
+                                summary.getStartedAt(),
+                                summary.getMessageCount(),
+                                Boolean.TRUE.equals(summary.getAllAnswered())
                         ))
                         .toList(),
                 result.getNumber(),
@@ -348,7 +447,7 @@ public class CompanyService {
         companyDetails.setEmail(company.getEmail());
         companyDetails.setUsername(company.getUsername());
         companyDetails.setPublicKey(company.getPublicKey());
-        companyDetails.setAllowedOrigins(getAllowedOrigins(company));
+        companyDetails.setAllowedOrigin(Arrays.stream(company.getAllowedOrigin().split(",")).toList());
         return companyDetails;
     }
 

@@ -1,6 +1,5 @@
 package com.darla.askdocs.dto.common;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -8,7 +7,6 @@ public record CompanyDashboardDto(
         UUID companyId,
         String companyName,
         String username,
-        String email,
         long unreadNotifications,
         long totalDocsCount,
         DashboardMetrics metrics,

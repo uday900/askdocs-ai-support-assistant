@@ -3,15 +3,16 @@ package com.darla.askdocs.service;
 import com.darla.askdocs.entity.Document;
 import com.darla.askdocs.exception.AskDocksException;
 import lombok.RequiredArgsConstructor;
+import org.apache.tika.Tika;
+import org.apache.tika.exception.TikaException;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -34,20 +35,11 @@ public class IngestionService {
 
     public int ingest(Document document) {
 
-        if (!document.getFileName().toLowerCase().endsWith(".txt")) {
-            throw badRequest(
-                    "Only TXT files can be ingested currently"
-            );
-        }
-
         String content;
 
-        try {
-            content = Files.readString(
-                    Path.of(document.getStoragePath()),
-                    StandardCharsets.UTF_8
-            );
-        } catch (IOException e) {
+        try (InputStream input = java.nio.file.Files.newInputStream(Path.of(document.getStoragePath()))) {
+            content = new Tika().parseToString(input);
+        } catch (IOException | TikaException e) {
             throw new AskDocksException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     INTERNAL_SERVER_ERROR,

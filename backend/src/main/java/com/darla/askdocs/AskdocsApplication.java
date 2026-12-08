@@ -9,7 +9,6 @@ import java.util.TimeZone;
 public class AskdocsApplication {
 
 	public static void main(String[] args) {
-
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(AskdocsApplication.class, args);
 	}

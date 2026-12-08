@@ -1,6 +1,7 @@
 package com.darla.askdocs.dto.common;
 
 import com.darla.askdocs.enums.ErrorCode;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
@@ -43,6 +44,7 @@ public class ApiResponse<T> {
     private final ApiError error;
 
     /** ISO-8601 timestamp of when the response was generated (UTC).*/
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private final Instant timestamp;
 
     /** Success response with data. */

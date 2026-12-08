@@ -12,5 +12,5 @@ public class CompanyDetails {
     private String email;
     private String username;
     private String publicKey;
-    private List<String> allowedOrigins;
+    private List<String> allowedOrigin;
 }
