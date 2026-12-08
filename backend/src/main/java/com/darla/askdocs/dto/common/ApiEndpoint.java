@@ -17,6 +17,7 @@ public class ApiEndpoint {
     public static final String CHAT = API + VERSION + "/chat";
     public static final String CONVERSATION = "/conversation";
     public static final String SEND_MESSAGE = "/send-message";
+    public static final String TEST_MESSAGE = "/test-message";
 
     public static final String[] SWAGGER_URLS = {
             "/v2/api-docs",

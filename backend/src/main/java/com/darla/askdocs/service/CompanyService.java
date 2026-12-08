@@ -1,6 +1,8 @@
 package com.darla.askdocs.service;
 
 import com.darla.askdocs.dto.common.CompanyDetails;
+import com.darla.askdocs.dto.common.ConversationDetailDto;
+import com.darla.askdocs.dto.common.ConversationMessageDto;
 import com.darla.askdocs.dto.common.ConversationSummaryDto;
 import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.dto.common.UnansweredQuestionDto;
@@ -189,7 +191,7 @@ public class CompanyService {
                 .toList();
 
         List<UnansweredDashboardDto> unansweredQuestions = questionLogRepository
-                .findTop5ByCompanyIdAndAnsweredFalseOrderByCreatedAtDesc(companyId)
+                .findTop5ByCompanyIdAndTestFalseAndAnsweredFalseOrderByCreatedAtDesc(companyId)
                 .stream()
                 .map(question -> new UnansweredDashboardDto(
                         question.getId(),
@@ -308,7 +310,7 @@ public class CompanyService {
         }
 
         Page<QuestionLog> result = questionLogRepository
-                .findByCompanyIdAndAnsweredFalseOrderByCreatedAtDesc(
+                .findByCompanyIdAndTestFalseAndAnsweredFalseOrderByCreatedAtDesc(
                         companyId,
                         PageRequest.of(page, size)
                 );
@@ -360,6 +362,10 @@ public class CompanyService {
                 allAnswered,
                 PageRequest.of(page, size)
         );
+        result.getContent().forEach(summary -> {
+            System.out.println("Session: " + summary.getSessionId());
+            System.out.println("Answered: " + summary.getAllAnswered());
+        });
         return new PagedResponse<>(
                 result.getContent().stream()
                         .map(summary -> new ConversationSummaryDto(
@@ -374,6 +380,32 @@ public class CompanyService {
                 result.getSize(),
                 result.getTotalElements(),
                 result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public ConversationDetailDto getConversation(UUID companyId, UUID sessionId) {
+        List<QuestionLog> messages = questionLogRepository
+                .findByCompanyIdAndSessionIdAndTestFalseOrderByCreatedAtAscIdAsc(companyId, sessionId);
+        if (messages.isEmpty()) {
+            throw new AskDocksException(
+                    HttpStatus.NOT_FOUND,
+                    RESOURCE_NOT_FOUND,
+                    "Conversation not found"
+            );
+        }
+
+        return new ConversationDetailDto(
+                sessionId,
+                messages.stream()
+                        .map(message -> new ConversationMessageDto(
+                                message.getQuestion(),
+                                message.getAnswer(),
+                                message.isAnswered(),
+                                message.getSources(),
+                                message.getCreatedAt()
+                        ))
+                        .toList()
         );
     }
 

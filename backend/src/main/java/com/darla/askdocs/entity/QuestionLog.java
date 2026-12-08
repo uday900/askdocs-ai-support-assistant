@@ -31,6 +31,9 @@ public class QuestionLog {
     @Column(nullable = false)
     private boolean answered;
 
+    @Column(name = "is_test", nullable = false)
+    private boolean test;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private List<SourceDto> sources = new ArrayList<>();

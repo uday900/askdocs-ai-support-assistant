@@ -3,6 +3,7 @@ package com.darla.askdocs.controller;
 import com.darla.askdocs.dto.chat.ChatRequest;
 import com.darla.askdocs.dto.chat.ChatResponse;
 import com.darla.askdocs.dto.common.ApiResponse;
+import com.darla.askdocs.dto.common.ConversationDetailDto;
 import com.darla.askdocs.dto.common.ConversationSummaryDto;
 import com.darla.askdocs.dto.common.PagedResponse;
 import com.darla.askdocs.entity.Company;
@@ -17,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import static com.darla.askdocs.dto.common.ApiEndpoint.*;
 
@@ -36,6 +38,16 @@ public class ChatController {
         Company company = companyService.findByPublicKey(publicKey);
         ChatResponse ask = answers.ask(company.getCompanyId(), request);
         return ResponseEntity.ok(ApiResponse.success(ask));
+    }
+
+    @Operation(
+            summary = "Test the assistant",
+            description = "Send a test chat request as the authenticated company. Test messages are excluded from dashboard metrics and conversation lists."
+    )
+    @PostMapping(TEST_MESSAGE)
+    public ResponseEntity<ApiResponse<ChatResponse>> testChat(@Valid @RequestBody ChatRequest request) {
+        ChatResponse response = answers.ask(SecurityUtils.getCurrentCompanyId(), request, true);
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @Operation(
@@ -64,6 +76,20 @@ public class ChatController {
                         allAnswered
                 ),
                 "Successfully fetched conversations"
+        ));
+    }
+
+    @Operation(
+            summary = "Get a conversation",
+            description = "Returns all messages in a conversation owned by the authenticated company."
+    )
+    @GetMapping(CONVERSATION + "/{sessionId}")
+    public ResponseEntity<ApiResponse<ConversationDetailDto>> getConversation(
+            @PathVariable UUID sessionId
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                companyService.getConversation(SecurityUtils.getCurrentCompanyId(), sessionId),
+                "Successfully fetched conversation"
         ));
     }
 }

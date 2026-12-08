@@ -73,26 +73,30 @@ public class AnswerService {
     }
 
     public ChatResponse ask(UUID companyId, ChatRequest request) {
+        return ask(companyId, request, false);
+    }
+
+    public ChatResponse ask(UUID companyId, ChatRequest request, boolean test) {
         long startedAt = System.nanoTime();
 
         UUID sessionId = resolveSession(request.sessionId());
         String question = request.question().strip();
 
-        List<QuestionLog> history = loadHistory(companyId, sessionId);
+        List<QuestionLog> history = loadHistory(companyId, sessionId, test);
         Retrieval retrieval = retrieve(companyId, question, history);
 
         if (retrieval.chunks().isEmpty()) {
             return respond(companyId, sessionId, question, NOT_FOUND_MESSAGE, false,
-                    List.of(), retrieval.bestRawScore(), startedAt);
+                    List.of(), retrieval.bestRawScore(), startedAt, test);
         }
 
         String answer = generate(question, history, retrieval.chunks()).strip();
         if (answer.isEmpty() || answer.startsWith("NOT_FOUND")) {
             return respond(companyId, sessionId, question, NOT_FOUND_MESSAGE, false,
-                    List.of(), retrieval.bestRawScore(), startedAt);
+                    List.of(), retrieval.bestRawScore(), startedAt, test);
         }
         return respond(companyId, sessionId, question, answer, true,
-                sourcesOf(retrieval.chunks()), retrieval.bestRawScore(), startedAt);
+                sourcesOf(retrieval.chunks()), retrieval.bestRawScore(), startedAt, test);
     }
 
     // ---------- retrieval ----------
@@ -178,11 +182,11 @@ public class AnswerService {
 
     // ---------- helpers ----------
 
-    private List<QuestionLog> loadHistory(UUID companyId, UUID sessionId) {
+    private List<QuestionLog> loadHistory(UUID companyId, UUID sessionId, boolean test) {
         Instant since = Instant.now().minus(sessionTtlMinutes, ChronoUnit.MINUTES);
         List<QuestionLog> latest = new ArrayList<>(
-                logs.findByCompanyIdAndSessionIdAndAnsweredTrueAndCreatedAtAfterOrderByCreatedAtDesc(
-                        companyId, sessionId, since, PageRequest.of(0, historyTurns)));
+                logs.findByCompanyIdAndSessionIdAndTestAndAnsweredTrueAndCreatedAtAfterOrderByCreatedAtDesc(
+                        companyId, sessionId, test, since, PageRequest.of(0, historyTurns)));
         Collections.reverse(latest);
         if (!latest.isEmpty()) {
             log.debug("Loaded {} history turns for company={} session={}", latest.size(), companyId, sessionId);
@@ -211,13 +215,14 @@ public class AnswerService {
 
     private ChatResponse respond(UUID companyId, UUID sessionId, String question, String answer,
                                  boolean answered, List<SourceDto> sources, double bestScore,
-                                 long startedAt) {
+                                 long startedAt, boolean test) {
         QuestionLog row = new QuestionLog();
         row.setCompanyId(companyId);
         row.setSessionId(sessionId);
         row.setQuestion(question);
         row.setAnswer(answer);
         row.setAnswered(answered);
+        row.setTest(test);
         row.setSources(new ArrayList<>(sources));
         row.setTopScore(bestScore);
         long elapsedNanos = System.nanoTime() - startedAt;

@@ -28,9 +28,6 @@ import java.util.Set;
 @Slf4j
 public class CompanyOriginFilter extends OncePerRequestFilter {
 
-    @Value("${askdocs.base.url:http://localhost:8080}")
-    private String widgetScriptUrl;
-
     private static final String PUBLIC_KEY_HEADER = "X-Public-Key";
     private static final String ORIGIN_HEADER = "Origin";
     private static final Set<String> ALLOWED_PREFLIGHT_HEADERS =
@@ -112,7 +109,6 @@ public class CompanyOriginFilter extends OncePerRequestFilter {
 
     private boolean isAllowedOrigin(Company company, String origin) {
         String configuredOrigins = company.getAllowedOrigin();
-        configuredOrigins = configuredOrigins + "," + widgetScriptUrl;
         if (configuredOrigins == null) {
             return false;
         }

@@ -111,6 +111,12 @@ cd backend
 
 The API starts on `http://localhost:8080`.
 
+### Conversation APIs
+
+Authenticated company admins can test the assistant with `POST /api/v1/chat/test-message` using the same `{ "question": "...", "sessionId": "..." }` body as the widget endpoint. These requests are stored with `is_test=true`, kept separate from visitor chat history, and omitted from dashboard metrics and conversation/unanswered lists. The embedded widget continues to use `POST /api/v1/chat/send-message`; its requests are stored as non-test and included in those views.
+
+Admins can list visitor conversation summaries with `GET /api/v1/chat/conversation` and fetch a conversation's full message history with `GET /api/v1/chat/conversation/{sessionId}`. These endpoints use the company ID from the admin's JWT, so conversations belonging to other companies are not accessible.
+
 ### 4. Run the dashboard (in progress)
 
 ```bash

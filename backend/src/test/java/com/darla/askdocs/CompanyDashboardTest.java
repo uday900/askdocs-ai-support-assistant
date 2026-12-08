@@ -53,7 +53,7 @@ class CompanyDashboardTest {
         when(metrics.getCurrentAvgResponseMs()).thenReturn(null);
         when(metrics.getPreviousAvgResponseMs()).thenReturn(null);
         when(documents.findTop5ByCompanyIdOrderByCreatedAtDesc(companyId)).thenReturn(List.of());
-        when(questions.findTop5ByCompanyIdAndAnsweredFalseOrderByCreatedAtDesc(companyId))
+        when(questions.findTop5ByCompanyIdAndTestFalseAndAnsweredFalseOrderByCreatedAtDesc(companyId))
                 .thenReturn(List.of());
 
         CompanyDashboardDto dashboard = service(companies, questions, documents).getCompanyDashboard(companyId);
@@ -125,7 +125,7 @@ class CompanyDashboardTest {
         unanswered.setQuestion("Where is my refund?");
         unanswered.setCreatedAt(NOW);
         unanswered.setAnswered(false);
-        when(questions.findTop5ByCompanyIdAndAnsweredFalseOrderByCreatedAtDesc(companyId))
+        when(questions.findTop5ByCompanyIdAndTestFalseAndAnsweredFalseOrderByCreatedAtDesc(companyId))
                 .thenReturn(List.of(unanswered));
 
         CompanyDashboardDto dashboard = service(companies, questions, documents).getCompanyDashboard(companyId);
