@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, LockKeyhole, Sparkles } from 'lucide-react'
-import { saveSession } from '../lib/api'
+import { apiRequest, saveSession } from '../lib/api'
 import Brand from '../components/Brand'
 import RouteLink from '../components/RouteLink'
 
@@ -19,23 +19,36 @@ export default function AuthPage({ mode, navigate }) {
     setNotice('')
     setIsSubmitting(true)
     const formData = new FormData(event.currentTarget)
-    const username = formData.get('username')
+    try {
+      if (isRegister) {
+        await apiRequest('/auth/register', {
+          method: 'POST',
+          body: {
+            companyName: formData.get('companyName'),
+            email: formData.get('email'),
+            username: formData.get('username'),
+            password: formData.get('password'),
+          },
+        })
+        sessionStorage.setItem('askdocs.auth.notice', 'Account created. Sign in to continue.')
+        navigate('/login')
+        return
+      }
 
-    // API calls are disabled for the frontend preview.
-    if (isRegister) {
-      sessionStorage.setItem('askdocs.auth.notice', 'Account created. Sign in to continue.')
+      const session = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: {
+          email: formData.get('email'),
+          password: formData.get('password'),
+        },
+      })
+      if (!saveSession(session)) throw new Error('The server did not return a valid sign-in session.')
+      navigate('/dashboard')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+    } finally {
       setIsSubmitting(false)
-      navigate('/login')
-      return
     }
-
-    saveSession({
-      token: 'preview-session',
-      username,
-      role: 'preview',
-    })
-    setIsSubmitting(false)
-    navigate('/dashboard')
   }
   const fieldClass = 'mt-2 w-full rounded-xl border border-[#e2e8e3] bg-white px-3.5 py-3 text-sm font-normal text-[#26362f] outline-none transition placeholder:text-[#a6afa9] focus:border-[#70a88a] focus:ring-4 focus:ring-[#eaf4ed]'
 
@@ -51,7 +64,8 @@ export default function AuthPage({ mode, navigate }) {
             {formError && <p role="alert" className="mt-5 rounded-lg border border-[#f1d8d5] bg-[#fff7f6] px-3 py-2.5 text-xs text-[#a3443c]">{formError}</p>}
             <form onSubmit={handleSubmit} className="mt-7 space-y-4">
               {isRegister && <label className="block text-xs font-semibold text-[#4a5951]">Company name<input required name="companyName" autoComplete="organization" placeholder="Acme Inc." className={fieldClass} /></label>}
-              <label className="block text-xs font-semibold text-[#4a5951]">Username<input required name="username" autoComplete="username" placeholder="your.username" className={fieldClass} /></label>
+              {isRegister && <label className="block text-xs font-semibold text-[#4a5951]">Username<input required name="username" autoComplete="username" placeholder="your.username" className={fieldClass} /></label>}
+              <label className="block text-xs font-semibold text-[#4a5951]">Email<input required name="email" type="email" autoComplete="email" placeholder="you@company.com" className={fieldClass} /></label>
               <label className="block text-xs font-semibold text-[#4a5951]">Password<input required name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder={isRegister ? 'Choose a password' : 'Your password'} className={fieldClass} /></label>
               {!isRegister && <div className="-mt-1 text-right"><a href="#forgot" onClick={(event) => event.preventDefault()} className="text-xs font-medium text-[#39815e] hover:underline">Forgot password?</a></div>}
               {isRegister && <label className="flex items-start gap-2.5 text-xs leading-5 text-[#758078]"><input required type="checkbox" className="mt-1 accent-[#1c6b54]" />I agree to the <a href="#terms" className="text-[#39815e] hover:underline">Terms of Service</a> and Privacy Policy.</label>}
