@@ -57,7 +57,7 @@ public class IngestionService {
         Map<String, Object> metadata = Map.of(
                 "documentId", document.getId().toString(),
                 "companyId", document.getCompanyId().toString(),
-                "filename", document.getFileName()
+                "fileName", document.getFileName()
         );
 
         org.springframework.ai.document.Document source =

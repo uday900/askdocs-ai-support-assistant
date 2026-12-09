@@ -465,6 +465,7 @@ public class CompanyService {
         return switch (contentType.toLowerCase(Locale.ROOT).split(";")[0].trim()) {
             case "application/pdf" -> "PDF";
             case "text/plain" -> "TXT";
+            case "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "DOC";
             default -> contentType.substring(0, Math.min(contentType.length(), 32)).toUpperCase(Locale.ROOT);
         };
     }
