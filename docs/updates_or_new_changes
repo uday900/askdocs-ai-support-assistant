@@ -1,0 +1,9 @@
+FE changes:
+- landing-page: Keep nav bar stick to screen
+- Replace Log in, Get started with go to dashboard, logout after logged in
+-Expanded view for company workspace, show description
+
+BE changes:
+- In app notifications
+- Add company description
+- Assistant name, branding color to assistant
