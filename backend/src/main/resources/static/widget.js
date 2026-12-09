@@ -13,7 +13,7 @@
   var TIMEOUT_MS = 30000;
 
   function storeGet() { try { return sessionStorage.getItem(STORE_KEY); } catch (e) { return null; } }
-  function storeSet(v) { try { sessionStorage.setItem(STORE_KEY, v); } catch (e) {  } }
+  function storeSet(v) { try { sessionStorage.setItem(STORE_KEY, v); } catch (e) { /* private mode */ } }
 
   var sessionId = storeGet();
   var busy = false;
@@ -38,8 +38,14 @@
     '.row{display:flex;flex-direction:column;max-width:85%}',
     '.row.user{align-self:flex-end;align-items:flex-end}',
     '.row.bot{align-self:flex-start;align-items:flex-start}',
-    '.bubble{padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}',
-    '.user .bubble{background:#0F5F57;color:#fff;border-bottom-right-radius:4px}',
+    '.bubble{padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}',
+    '.user .bubble{background:#0F5F57;color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}',
+    '.bubble>*+*{margin-top:8px}',
+    '.bubble p{margin:0}',
+    '.bubble ul,.bubble ol{margin:0;padding-left:20px}',
+    '.bubble li+li{margin-top:3px}',
+    '.bubble strong{font-weight:600}',
+    '.bot .bubble a{color:#0F5F57;text-decoration:underline}',
     '.bot .bubble{background:#fff;border:1px solid #e3e8e8;border-bottom-left-radius:4px}',
     '.bot.error .bubble{border-color:#e6b8b8;background:#fdf3f3}',
     '.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}',
@@ -99,6 +105,95 @@
   root.appendChild(panel);
   root.appendChild(fab);
 
+  // ---------- safe markdown subset ----------
+  // Supports paragraphs, line breaks, **bold**, "- " and "1. " lists, and http(s) links.
+  // Everything is built with createElement/textContent, never innerHTML.
+  var INLINE_RE = /\*\*([^*]+?)\*\*|(!?)\[([^\]]+?)\]\((\S+?)\)|(https?:\/\/[^\s<>()]+)/g;
+
+  function safeHref(u) {
+    try {
+      var parsed = new URL(u);
+      return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : null;
+    } catch (e) { return null; }
+  }
+
+  function appendLink(parent, label, url) {
+    var href = safeHref(url);
+    if (!href) { parent.appendChild(document.createTextNode(label)); return; }   // javascript:, data:, relative...
+    var a = document.createElement('a');
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = label;
+    parent.appendChild(a);
+  }
+
+  function renderInline(text, parent) {
+    var last = 0, m;
+    INLINE_RE.lastIndex = 0;
+    while ((m = INLINE_RE.exec(text)) !== null) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m[1] !== undefined) {
+        var b = document.createElement('strong');
+        b.textContent = m[1];
+        parent.appendChild(b);
+      } else if (m[3] !== undefined) {
+        if (m[2]) parent.appendChild(document.createTextNode(m[3]));   // image: show alt text only, never load it
+        else appendLink(parent, m[3], m[4]);
+      } else {
+        var url = m[5], trail = '';
+        var t = url.match(/[.,;:!?]+$/);
+        if (t) { trail = t[0]; url = url.slice(0, url.length - trail.length); }
+        appendLink(parent, url, url);
+        if (trail) parent.appendChild(document.createTextNode(trail));
+      }
+      last = INLINE_RE.lastIndex;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function renderMarkdown(text, container) {
+    var lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+    var p = null, list = null, listTag = null;
+
+    lines.forEach(function (raw) {
+      var line = raw.replace(/\s+$/, '');
+      if (!line.trim()) { p = null; list = null; listTag = null; return; }
+
+      var bullet = line.match(/^\s*[-*\u2022]\s+(.*)$/);
+      var number = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (bullet || number) {
+        var tag = bullet ? 'ul' : 'ol';
+        if (!list || listTag !== tag) {
+          list = document.createElement(tag);
+          listTag = tag;
+          container.appendChild(list);
+        }
+        p = null;
+        var li = document.createElement('li');
+        renderInline((bullet || number)[1], li);
+        list.appendChild(li);
+        return;
+      }
+
+      list = null; listTag = null;
+      var heading = line.match(/^\s{0,3}#{1,6}\s+(.*)$/);   // headings are not supported: show as bold text
+      if (heading) {
+        p = null;
+        var hp = document.createElement('p');
+        var strong = document.createElement('strong');
+        renderInline(heading[1], strong);
+        hp.appendChild(strong);
+        container.appendChild(hp);
+        return;
+      }
+
+      if (!p) { p = document.createElement('p'); container.appendChild(p); }
+      else { p.appendChild(document.createElement('br')); }
+      renderInline(line.trim(), p);
+    });
+  }
+
   // ---------- rendering ----------
   function scrollDown() { msgs.scrollTop = msgs.scrollHeight; }
 
@@ -111,7 +206,9 @@
 
   function addBot(text, sources, answered, isError) {
     var row = el('div', 'row bot' + (isError ? ' error' : ''));
-    row.appendChild(el('div', 'bubble', text));
+    var bubble = el('div', 'bubble');
+    if (isError) bubble.textContent = text; else renderMarkdown(text, bubble);
+    row.appendChild(bubble);
     if (!isError) {
       var chips = el('div', 'chips');
       if (answered && sources && sources.length) {
@@ -172,26 +269,26 @@
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS);
 
-    var body = { question: question };
-    if (sessionId) body.sessionId = sessionId;
+    var requestBody = { question: question };
+    if (sessionId) requestBody.sessionId = sessionId;
 
     fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Public-Key': key },
-      body: JSON.stringify(body),
+      body: JSON.stringify(requestBody),
       signal: ctrl.signal
     })
       .then(function (res) {
         if (!res.ok) { var e = new Error('http'); e.status = res.status; throw e; }
         return res.json();
       })
-        .then(function (body) {
-          var data = body && body.data ? body.data : body;
-          if (!data || typeof data.answer !== 'string') throw new Error('Unexpected response');
-          if (data.sessionId) { sessionId = data.sessionId; storeSet(sessionId); }
-          typing.remove();
-          addBot(data.answer, data.sources, data.answered, false);
-        })
+      .then(function (payload) {
+        var data = payload && payload.data ? payload.data : payload;   // backend wraps the result in { data, success, timestamp }
+        if (!data || typeof data.answer !== 'string') throw new Error('Unexpected response');
+        if (data.sessionId) { sessionId = data.sessionId; storeSet(sessionId); }
+        typing.remove();
+        addBot(data.answer, data.sources, data.answered, false);
+      })
       .catch(function (err) {
         typing.remove();
         showError(errorText(err && err.status));

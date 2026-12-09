@@ -1,8 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock3, Copy, FileText, FolderOpen, LayoutDashboard, LogOut, Menu, MessageCircle, MoreHorizontal, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { apiRequest, clearSession, getSession } from '../lib/api'
 import Brand from '../components/Brand'
 import DashboardOverview from './DashboardOverview'
+
+const markdownComponents = {
+  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+  h1: ({ children }) => <h1 className="mb-2 mt-3 text-sm font-semibold">{children}</h1>,
+  h2: ({ children }) => <h2 className="mb-2 mt-3 text-sm font-semibold">{children}</h2>,
+  h3: ({ children }) => <h3 className="mb-1 mt-2 text-xs font-semibold">{children}</h3>,
+  ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
+  ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5">{children}</ol>,
+  li: ({ children }) => <li className="pl-0.5">{children}</li>,
+  a: ({ children, href }) => <a href={href} className="text-[#1c6b54] underline underline-offset-2">{children}</a>,
+  blockquote: ({ children }) => <blockquote className="my-2 border-l-2 border-[#d6e0d9] pl-3 italic text-[#66756b]">{children}</blockquote>,
+  pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-md bg-[#f3f5f3] p-2 text-[11px]">{children}</pre>,
+  code: ({ children }) => <code className="rounded bg-[#f3f5f3] px-1 py-0.5 font-mono text-[11px]">{children}</code>,
+  table: ({ children }) => <div className="my-2 overflow-x-auto"><table className="min-w-full border-collapse text-left text-[11px]">{children}</table></div>,
+  th: ({ children }) => <th className="border border-[#e3e8e8] bg-[#f6f8f6] px-2 py-1 font-semibold">{children}</th>,
+  td: ({ children }) => <td className="border border-[#e3e8e8] px-2 py-1">{children}</td>,
+  hr: () => <hr className="my-3 border-[#e3e8e8]" />,
+}
+
+function MarkdownText({ text, className = '' }) {
+  return <div className={`break-words ${className}`}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{text || ''}</ReactMarkdown>
+  </div>
+}
 
 const sections = {
   overview: { label: 'Overview', icon: LayoutDashboard },
@@ -138,7 +164,9 @@ function ConversationView({ filter, setFilter, onOpenKnowledge }) {
         {(detailMessages || []).map((message, index) => <article key={`${selectedConversation.id}-${index}`} className={`max-w-3xl ${message.speaker === 'assistant' ? 'ml-0 sm:ml-10' : 'mr-0 sm:mr-10'}`}>
           <div className="mb-1.5 flex items-center justify-between gap-3"><span className="text-[11px] font-semibold text-[#647168]">{message.speaker === 'visitor' ? selectedConversation.visitor : 'AskDocs assistant'}</span><time className="inline-flex shrink-0 items-center gap-1 text-[10px] text-[#9aa49d]"><Clock3 size={11} />{formatConversationTime(message.time)}</time></div>
           <div className={`rounded-xl border px-4 py-3 text-sm leading-6 ${message.speaker === 'visitor' ? 'border-[#e7ece8] bg-[#fafbfa] text-[#435148]' : 'border-[#e0ece2] bg-[#f3f8f3] text-[#405548]'}`}>
-            <p>{message.text}</p>
+            {message.speaker === 'assistant'
+              ? <MarkdownText text={message.text} />
+              : <p>{message.text}</p>}
             {message.speaker === 'visitor' && !message.answered && <span className="mt-2 inline-flex rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-semibold text-[#a45c3e]">Unanswered</span>}
             {message.speaker === 'assistant' && message.sources?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.sources.map((source) => <span key={source} className="inline-flex items-center gap-1 rounded-full border border-[#dfe8df] bg-white px-2 py-1 text-[10px] font-medium text-[#65766a]"><FileText size={10} />{source}</span>)}</div>}
           </div>
@@ -353,7 +381,9 @@ function AssistantSetup({ company, totalDocsCount = 0 }) {
         <div className="flex items-center justify-between px-4 py-3.5 text-white" style={{ backgroundColor: accentColor }}><div><h2 className="text-sm font-semibold">{assistantName || 'AskDocs assistant'}</h2><p className="mt-0.5 text-[10px] text-white/75">Live assistant test</p></div><MessageCircle size={18} /></div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-[#f6f8f8] p-4" aria-live="polite">
           {chatMessages.map((message, index) => <div key={`${message.role}-${index}`} className={`max-w-[88%] ${message.role === 'user' ? 'ml-auto' : ''}`}>
-            <p className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm text-white' : 'rounded-bl-sm border border-[#e3e8e8] bg-white text-[#435148]'}`} style={message.role === 'user' ? { backgroundColor: accentColor } : undefined}>{message.text}</p>
+            {message.role === 'user'
+              ? <p className="whitespace-pre-wrap break-words rounded-xl rounded-br-sm px-3 py-2.5 text-xs leading-5 text-white" style={{ backgroundColor: accentColor }}>{message.text}</p>
+              : <MarkdownText text={message.text} className="rounded-xl rounded-bl-sm border border-[#e3e8e8] bg-white px-3 py-2.5 text-xs leading-5 text-[#435148]" />}
             {message.role === 'assistant' && message.answered === false && <span className="mt-1 inline-block rounded-full bg-[#eceeee] px-2 py-0.5 text-[10px] text-[#666]">No matching source</span>}
             {message.sources?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{message.sources.map((source) => <span key={source} className="rounded-full bg-[#e3f1ef] px-2 py-0.5 text-[10px] text-[#0F5F57]">{source}</span>)}</div>}
           </div>)}
