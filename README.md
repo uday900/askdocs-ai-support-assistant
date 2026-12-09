@@ -13,6 +13,16 @@ AskDocs is a document-grounded support assistant. A company can upload its knowl
 - Embeddable JavaScript chat widget
 - Company-scoped data and website-origin checks
 
+## Screenshots
+
+### Chat widget
+
+![AskDocs chat widget](docs/chat_widget.png)
+
+### Company dashboard
+
+![AskDocs company dashboard](docs/company_dashboard.png)
+
 ## Architecture
 
 ```mermaid
