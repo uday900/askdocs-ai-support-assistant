@@ -38,6 +38,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static com.darla.askdocs.enums.ErrorCode.RESOURCE_NOT_FOUND;
 import static com.darla.askdocs.enums.ErrorCode.SERVICE_UNAVAILABLE;
@@ -51,6 +52,10 @@ public class CompanyService {
     private final DocumentRepository documentRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+
+    private static final Pattern IPV4_PATTERN = Pattern.compile(
+            "^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"
+    );
 
     @Value("${askdocs.embed.script-url:http://localhost:8080/widget.js}")
     private String widgetScriptUrl;
@@ -259,7 +264,7 @@ public class CompanyService {
             );
         }
 
-        return "<script src=\"%s\" data-public-key=\"%s\" async></script>"
+        return "<script src=\"%s\" data-key=\"%s\" async></script>"
                 .formatted(escapeHtmlAttribute(widgetScriptUrl), escapeHtmlAttribute(company.getPublicKey()));
     }
 
@@ -412,17 +417,20 @@ public class CompanyService {
     private void validateAllowedOrigin(String origin) {
         try {
             URI uri = URI.create(origin);
+            String host = uri.getHost();
             boolean validStructure = uri.isAbsolute()
                     && !uri.isOpaque()
                     && uri.getRawUserInfo() == null
                     && (uri.getRawPath() == null || uri.getRawPath().isEmpty())
                     && uri.getRawQuery() == null
                     && uri.getRawFragment() == null
-                    && uri.getHost() != null
-                    && (uri.getPort() == -1 || uri.getPort() >= 1 && uri.getPort() <= 65535);
+                    && host != null
+                    && (uri.getPort() == -1 || (uri.getPort() >= 1 && uri.getPort() <= 65535));
             boolean secureOrigin = "https".equalsIgnoreCase(uri.getScheme());
+            boolean isLocalHost = host != null
+                    && ("localhost".equalsIgnoreCase(host) || IPV4_PATTERN.matcher(host).matches());
             boolean localDevelopmentOrigin = "http".equalsIgnoreCase(uri.getScheme())
-                    && "localhost".equalsIgnoreCase(uri.getHost())
+                    && isLocalHost
                     && uri.getPort() >= 1;
 
             if (!validStructure || !(secureOrigin || localDevelopmentOrigin)) {
@@ -479,7 +487,9 @@ public class CompanyService {
         companyDetails.setEmail(company.getEmail());
         companyDetails.setUsername(company.getUsername());
         companyDetails.setPublicKey(company.getPublicKey());
-        companyDetails.setAllowedOrigin(Arrays.stream(company.getAllowedOrigin().split(",")).toList());
+        companyDetails.setAllowedOrigin(company.getAllowedOrigin() == null
+                ? List.of()
+                : Arrays.stream(company.getAllowedOrigin().split(",")).toList());
         return companyDetails;
     }
 

@@ -41,6 +41,9 @@ jwt:
 
 askdocs:
 
+  frontend:
+    url: ${ASKDOCS_FRONTEND_URL:http://localhost:5173}
+
   storage:
     path: ${ASKDOCS_STORAGE_PATH}
 

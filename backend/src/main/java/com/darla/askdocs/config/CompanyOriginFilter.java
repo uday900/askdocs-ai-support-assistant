@@ -24,6 +24,8 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 
+import static com.darla.askdocs.dto.common.ApiEndpoint.SEND_MESSAGE;
+
 @Component
 @Slf4j
 public class CompanyOriginFilter extends OncePerRequestFilter {
@@ -43,7 +45,7 @@ public class CompanyOriginFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !ApiEndpoint.CHAT.equals(request.getServletPath());
+        return !(ApiEndpoint.CHAT + SEND_MESSAGE).equals(request.getServletPath());
     }
 
     @Override

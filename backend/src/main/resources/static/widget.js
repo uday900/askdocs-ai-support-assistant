@@ -8,7 +8,7 @@
   var key = script.getAttribute('data-key');
   if (!key) { console.error('[AskDocs] Missing data-key attribute'); return; }
 
-  var CHAT_URL = new URL(script.src).origin + '/api/v1/chat';
+  var CHAT_URL = new URL(script.src).origin + '/api/v1/chat/send-message';
   var STORE_KEY = 'askdocs_session_' + key;
   var TIMEOUT_MS = 30000;
 
