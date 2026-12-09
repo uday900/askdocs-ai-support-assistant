@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KestrelCloud — Automated Cloud Backups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Reset & Base Styles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: #F4F1EA;
+      color: #1A1E1D;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Layout Container */
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* Top Navigation */
+    .site-header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1A1E1D;
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: #444947;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: #1A1E1D;
+    }
+
+    /* Main Hero Section (Left-aligned, leaving right ~45%+ open for chat widget) */
+    .hero-wrapper {
+      padding-top: clamp(56px, 11vh, 112px);
+      padding-bottom: 48px;
+    }
+
+    .hero-content {
+      max-width: 460px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0E5A52;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(36px, 4.5vw, 50px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #1A1E1D;
+      margin-bottom: 22px;
+    }
+
+    .hero-description {
+      font-size: 16px;
+      line-height: 1.6;
+      color: #4A4F4D;
+      margin-bottom: 32px;
+    }
+
+    .cta-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #1A1E1D;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .cta-button:hover {
+      background-color: #2F3533;
+    }
+
+    .cta-button:active {
+      transform: translateY(1px);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 20px;
+      }
+
+      .nav-links {
+        gap: 18px;
+      }
+
+      .hero-wrapper {
+        padding-top: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container">
+      <nav class="nav-bar" aria-label="Main navigation">
+        <a href="#" class="brand">KestrelCloud</a>
+        <ul class="nav-links">
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#docs">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Compact Left-Aligned Hero -->
+  <main class="hero-wrapper">
+    <div class="container">
+      <section class="hero-content">
+        <span class="eyebrow">DEMO COMPANY SITE</span>
+        <h1 class="hero-title">Backups you never have to worry about</h1>
+        <p class="hero-description">
+          Automated cloud backups for PostgreSQL, MySQL, and production workloads.
+          Questions about plans, SLAs, or security? Ask the assistant in the corner.
+        </p>
+        <a href="#trial" class="cta-button">Start free trial</a>
+      </section>
+    </div>
+  </main>
+
+  <!-- Paste your AskDocs embed script here -->
+  <!-- <script src="http://localhost:8080/widget.js" data-company-key="YOUR_KEY" async></script> -->
+   <script src="http://localhost:8080/widget.js" data-key="pk_TNCziufsJ2LeGNTUbaQRgPivVYwxsWvb" async></script>
+</body>
+</html>

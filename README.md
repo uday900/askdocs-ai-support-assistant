@@ -1,221 +1,167 @@
-# AskDocs: AI Support Assistant
+# AskDocs — AI Support Assistant
 
-An embeddable chat widget that answers a website visitor's questions **only from the company's own documents**, and shows where each answer came from.
-
-A company uploads its PDFs or text files, pastes one line of HTML into its website, and visitors get instant, source-backed answers. When the documents don't contain the answer, the bot says so **without calling the LLM**, and the question is logged for the admin to review.
-
-> **Status:** work in progress. The backend, chat widget, and demo page work end to end. The admin dashboard and the full test suite are being built. See [Roadmap](#roadmap).
-
-## Demo
-
-- Live demo: _add link_
-- 60-second walkthrough video: _add link_
-- Screenshots: _add visitor view with widget and admin dashboard_
-
-## What it does
-
-| Who | What they do |
-|---|---|
-| **Company admin** | Signs up, uploads documents, sets their website address, copies the embed snippet, reviews questions the bot couldn't answer |
-| **Website visitor** | Opens the chat bubble on the company's site, asks questions, sees answers with sources. No account needed |
-
-## How it works
-
-```mermaid
-flowchart LR
-    V[Visitor on company site] -->|loads| W[widget.js]
-    W -->|POST /api/v1/chat with X-Public-Key| API[Spring Boot API]
-    A[Company admin] --> D[React dashboard]
-    D -->|JWT| API
-    API --> DB[(PostgreSQL + pgvector)]
-    API --> O[OpenAI: embeddings + chat]
-```
-
-**Uploading a document**
-1. The file is validated (real PDF or plain text, max 10 MB) and saved to disk under generated IDs.
-2. A `documents` row is created with status `PROCESSING`, and the request returns immediately.
-3. A background task reads the file page by page, splits it into overlapping chunks, embeds each chunk, and stores it in pgvector with `companyId`, `documentId`, `fileName`, and `page` metadata.
-4. The status becomes `READY`, or `FAILED` with a readable error (for example, a scanned PDF with no text).
-
-**Answering a question**
-1. The widget sends the question with the company's public key. The backend checks the key and that the request comes from the company's allowed website.
-2. It searches the vector store, **filtered by company**, for the most relevant chunks.
-3. If no chunk passes the similarity threshold, it returns "not found", logs the question as unanswered, and stops. The chat model is never called.
-4. Otherwise the chat model is instructed to answer only from those chunks. The answer is returned with its sources (file name and page).
-5. Follow-up questions work within a session: the last few turns are used as context.
+AskDocs is a document-grounded support assistant. A company can upload its knowledge documents and add a chat widget to its website. Visitors can ask questions and receive answers grounded in those documents, with source references. Company admins manage documents, review conversations, and configure the assistant from the web dashboard.
 
 ## Features
 
-- Multi-tenant from day one: every query is scoped to the company
-- Source citations on every answer
-- "Not found" path that costs nothing and feeds an unanswered-questions list
-- Session-based follow-up questions
-- Embeddable widget in a Shadow DOM, so it can't clash with the host site's CSS
-- Per-company allowed website (origin check and CORS)
-- Asynchronous document ingestion with status tracking
+- Company registration and login with JWT authentication
+- Admin dashboard for workspace metrics, knowledge documents, assistant setup, and conversations
+- PDF, DOCX, and text document upload and processing
+- Semantic search using PostgreSQL with pgvector and Google Gemini embeddings
+- Answers grounded in retrieved company documents, with source references
+- Unanswered-question and visitor-conversation history
+- Embeddable JavaScript chat widget
+- Company-scoped data and website-origin checks
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Visitor[Website visitor] -->|loads| Widget[widget.js served by backend]
+    Widget -->|public chat request + company key| API[Spring Boot API]
+    Admin[Company admin] --> Dashboard[React + Vite dashboard]
+    Dashboard -->|authenticated API requests| API
+    API -->|document and conversation data| DB[(PostgreSQL + pgvector)]
+    API -->|embeddings and answer generation| Gemini[Google Gemini via Spring AI]
+```
 
 ## Tech stack
 
-| Layer | Technology |
+| Area | Technologies |
 |---|---|
-| Backend | Java 17+, Spring Boot, Spring Security (JWT), Spring Data JPA |
-| AI | Spring AI, OpenAI small chat and embedding models |
-| Database | PostgreSQL with pgvector, Flyway migrations |
-| Admin dashboard | React, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS |
-| Widget | Plain JavaScript, Shadow DOM, no dependencies |
-| Testing | JUnit, MockMvc, Testcontainers |
-| Infrastructure | Docker, Docker Compose |
+| Backend | Java 17, Spring Boot, Spring Security, Spring Data JPA |
+| AI and retrieval | Spring AI, Google Gemini, PostgreSQL with pgvector |
+| Frontend | React, Vite, Tailwind CSS, Lucide |
+| Widget | JavaScript, served by the backend |
+| Local database | Docker Compose, PostgreSQL |
 
-## Getting started
+## Run locally
 
 ### Prerequisites
 
-- Java 17 or newer
-- Docker
-- Node.js 20 or newer (for the dashboard)
-- An OpenAI API key
+- Java 17+
+- Docker Desktop
+- Node.js and npm (Node.js 20.19+ or 22.12+ recommended for Vite 8)
+- A Google Gemini API key
 
-### 1. Configure environment
+### 1. Start PostgreSQL
 
-```bash
-cp .env.example .env
+From the repository root:
+
+```sh
+docker compose -f backend/docker-compose.yml up -d
+docker compose -f backend/docker-compose.yml ps
 ```
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `DB_NAME` | Database name | `askdocs` |
-| `DB_USER` | Database user | `askdocs` |
-| `DB_PASSWORD` | Database password | required |
-| `OPENAI_API_KEY` | OpenAI key (environment only, never committed) | required |
-| `JWT_SECRET` | Secret used to sign admin tokens | required |
-| `ASKDOCS_PUBLIC_BASE_URL` | Address used in the embed snippet | `http://localhost:8080` |
-| `ASKDOCS_STORAGE_PATH` | Where uploaded files are stored | `./storage` |
+PostgreSQL is published on `localhost:5433`. The Compose service uses database `askdocs`, username `askdocs`, and password `askdocs123` for local development.
 
-Spring does not read `.env` files by itself. Export these variables in your shell, or set them in your IDE run configuration.
+### 2. Configure and run the backend
 
-### 2. Start the database
+The backend reads configuration from environment variables; Spring does not load a `.env` file automatically. Set these variables in the terminal where you will run the backend.
 
-```bash
-docker compose up -d
-docker compose ps        # STATUS should say "healthy"
+**PowerShell (Windows):**
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5433/askdocs"
+$env:DB_USERNAME = "askdocs"
+$env:DB_PASSWORD = "askdocs123"
+$env:GEMINI_API_KEY = "your-google-gemini-api-key"
+$env:JWT_SECRET = "replace-with-a-long-random-secret"
+$env:ASKDOCS_STORAGE_PATH = ".\storage"
+$env:ASKDOCS_WIDGET_SCRIPT_URL = "http://localhost:8080/widget.js"
+$env:ASKDOCS_FRONTEND_URL = "http://localhost:5173"
+
+Set-Location backend
+.\mvnw.cmd spring-boot:run
 ```
 
-The database is available on host port `5433`. Flyway creates the schema on first start.
+**macOS/Linux:**
 
-### 3. Run the backend
+```sh
+export DB_URL="jdbc:postgresql://localhost:5433/askdocs"
+export DB_USERNAME="askdocs"
+export DB_PASSWORD="askdocs123"
+export GEMINI_API_KEY="your-google-gemini-api-key"
+export JWT_SECRET="replace-with-a-long-random-secret"
+export ASKDOCS_STORAGE_PATH="./storage"
+export ASKDOCS_WIDGET_SCRIPT_URL="http://localhost:8080/widget.js"
+export ASKDOCS_FRONTEND_URL="http://localhost:5173"
 
-```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-The API starts on `http://localhost:8080`.
+The backend listens on `http://localhost:8080`. Keep it running while using the frontend.
 
-### Conversation APIs
+| Variable | Purpose |
+|---|---|
+| `DB_URL` | JDBC URL for PostgreSQL |
+| `DB_USERNAME`, `DB_PASSWORD` | Database credentials (match the local Compose settings unless changed) |
+| `GEMINI_API_KEY` | Google Gemini API key for AI and embeddings |
+| `JWT_SECRET` | Secret used to sign authentication tokens; use a strong private value |
+| `ASKDOCS_STORAGE_PATH` | Local directory for uploaded documents |
+| `ASKDOCS_WIDGET_SCRIPT_URL` | Widget script URL used when generating the embed snippet |
+| `ASKDOCS_FRONTEND_URL` | Frontend origin; defaults to `http://localhost:5173` |
 
-Authenticated company admins can test the assistant with `POST /api/v1/chat/test-message` using the same `{ "question": "...", "sessionId": "..." }` body as the widget endpoint. These requests are stored with `is_test=true`, kept separate from visitor chat history, and omitted from dashboard metrics and conversation/unanswered lists. The embedded widget continues to use `POST /api/v1/chat/send-message`; its requests are stored as non-test and included in those views.
+### 3. Run the frontend
 
-Admins can list visitor conversation summaries with `GET /api/v1/chat/conversation` and fetch a conversation's full message history with `GET /api/v1/chat/conversation/{sessionId}`. These endpoints use the company ID from the admin's JWT, so conversations belonging to other companies are not accessible.
+Open a second terminal from the repository root:
 
-### 4. Run the dashboard (in progress)
-
-```bash
-cd frontend/admin
+```sh
+cd frontend
 npm install
 npm run dev
 ```
 
-### 5. Try the widget
+Open the Vite URL shown in the terminal (by default `http://localhost:5173`). The Vite development server proxies `/api` requests to the backend at `http://localhost:8080`.
 
-1. Register a company and upload a PDF or text file. Wait for the status to become `READY`.
-2. Set the company's allowed website address to `http://localhost:8080`.
-3. Put the company's public key into `backend/src/main/resources/static/demo.html` (`data-key`).
-4. Open `http://localhost:8080/demo.html` and ask a question.
+### 4. Try AskDocs
 
-## Embedding the widget
+1. Register a workspace from the frontend and sign in.
+2. Upload documents in the dashboard and wait for processing to finish.
+3. Configure the allowed website origin in assistant settings.
+4. Copy the generated widget snippet and add it to your website.
 
-The dashboard shows each company its ready-to-paste snippet:
+The backend also serves the widget script at `http://localhost:8080/widget.js`. API documentation is available at `http://localhost:8080/swagger-ui/index.html`.
 
-```html
-<script src="https://YOUR-API-DOMAIN/widget.js" data-key="PUBLIC_KEY" async></script>
+## Tests and checks
+
+Run backend tests from the `backend` directory:
+
+```sh
+# Windows
+.\mvnw.cmd test
+
+# macOS/Linux
+./mvnw test
 ```
 
-Paste it before `</body>` on any page. On WordPress use a header/footer scripts plugin, on Shopify edit `theme.liquid`, and on a React site add it to `index.html`.
+Run frontend lint and production build from the `frontend` directory:
 
-## Security design
-
-- **Company isolation:** every document, question log, session history, and vector search is filtered by company. This is covered by tests, not just convention.
-- **The public key is not a secret.** It is visible in the page source. It can only ask questions, never read or change data. Protection comes from the per-company origin check, input limits, and rate limiting.
-- **Origin check:** requests from a browser must come from the company's configured website. CORS headers are returned per company, not globally.
-- **Passwords** are hashed with BCrypt. Admin routes use JWT, and the company ID always comes from the token, never from the request body.
-- **Uploads:** file content is checked, not just the extension. Files are stored under generated IDs, so a client-supplied name can never control the path.
-- **Prompt hardening:** documents and questions are treated as untrusted text, and the model is told to ignore instructions inside them.
-- **The widget never uses `innerHTML` for answers**, so model output cannot inject markup into the host website.
-- **Secrets** (OpenAI key, JWT secret, database password) are read from environment variables only.
-
-## Testing
-
-```bash
-cd backend
-mvn test        # Docker must be running
+```sh
+npm run lint
+npm run build
 ```
 
-Tests run against a real PostgreSQL with pgvector (Testcontainers). OpenAI is replaced by a deterministic fake embedding model and a mocked chat model, so the suite is free, fast, and repeatable.
+## Project layout
 
-Main areas covered:
-
-- One company can never retrieve another company's documents, chunks, or session history
-- Unanswerable questions return "not found" and never call the chat model
-- Origin and CORS rules: allowed origin, other sites, preflight requests, missing or unknown keys
-- Registration, login, and token validation
-- Upload validation and the ingestion lifecycle (`READY`, `FAILED`, delete removes chunks)
-
-**Retrieval quality** is measured separately against real OpenAI embeddings, using a small set of questions with known answers. Run it on demand with `-Dlive=true`.
-
-| Metric | Result |
-|---|---|
-| Answerable questions that found the correct source | _fill in_ |
-| Unanswerable questions correctly rejected | _fill in_ |
-
-## Known limitations
-
-- One admin per company in v1; there are no team members or roles
-- PDF and plain-text files only; scanned PDFs (no OCR) are marked `FAILED`
-- Follow-up memory covers only the last few turns of a session and expires after a period of inactivity
-- Uploaded files are stored on local disk
-- English-language documents only in v1
-- The origin check stops other websites, but not scripts that fake the header, which is why rate limiting matters
-
-## Roadmap
-
-- [x] Registration, login, JWT security
-- [x] Document upload and background ingestion
-- [x] Chat with sources, "not found" path, and session memory
-- [x] Per-company origin check and CORS
-- [x] Embeddable widget and demo page
-- [ ] Admin dashboard (register, login, documents, account settings, unanswered questions)
-- [ ] Admin endpoints for settings, embed snippet, and unanswered questions
-- [ ] Rate limiting on the public chat endpoint
-- [ ] Full automated test suite and retrieval-quality results
-- [ ] Deployment, demo video
-
-**Future improvements:** team members and invitations, regenerating the public key, object storage (S3) for files, cookie-based admin auth, OCR for scanned documents, streaming answers, usage analytics, billing.
-
-## Project structure
-
-```
+```text
 askdocs-ai-support-assistant/
-├── backend/            Spring Boot API (also serves widget.js and the demo page)
+├── backend/
+│   ├── src/main/java/          Spring Boot API
+│   ├── src/main/resources/     Application configuration and widget assets
+│   ├── src/test/               Backend tests
+│   ├── docker-compose.yml      Local PostgreSQL + pgvector
+│   └── mvnw / mvnw.cmd         Maven wrapper
 ├── frontend/
-│   └── admin/          React + TypeScript dashboard
-├── docker-compose.yml  PostgreSQL with pgvector
-├── .env.example
-└── README.md
+│   └── src/                    React dashboard and landing pages
+└── docs/                       Project documents and sample data
 ```
 
 ## Author
 
-**Darla Udaya Kiran**: full-stack developer (Java, Spring Boot, React), Hyderabad, India.
+**Darla Udaya Kiran** — Full-stack developer
 
-- Upwork: _add profile link_
-- GitHub: _add profile link_
+- GitHub: [uday900](https://github.com/uday900)
+- Upwork: [uday kiran's upwork profile](https://www.upwork.com/freelancers/~01d1fce6ef742449f6?mp_source=share)
+- Personal website: [portfolio](https://udaykirandarla-portfolio.netlify.app/)
